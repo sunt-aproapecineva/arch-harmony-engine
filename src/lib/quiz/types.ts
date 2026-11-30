@@ -15,6 +15,12 @@ export interface QuizQuestion {
   min?: number;
   max?: number;
   labels?: Record<number, string>;
+  /** Notă scurtă afișată sub întrebare. */
+  hint?: string;
+  /** Exemple afișate sub câmpul de text liber. */
+  examples?: string[];
+  /** Întrebarea apare doar când condiția e adevărată pentru răspunsurile date. */
+  showIf?: (answers: Record<string, QuizAnswerValue>) => boolean;
 }
 
 

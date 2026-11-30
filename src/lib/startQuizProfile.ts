@@ -9,7 +9,7 @@
 //
 // Nimic aici nu blochează accesul. Eligibilitatea e un semnal pentru echipă, nu un gard.
 
-export type StartSegment = 'idee-nevalidata' | 'specialist' | 'tech-digital' | 'reluare' | 'deja-in-business';
+export type StartSegment = 'de-la-zero' | 'idee-nevalidata' | 'specialist' | 'tech-digital' | 'reluare' | 'deja-in-business';
 export type ValidationStage = 'zero' | 'cerc-apropiat' | 'conversatii-reale' | 'plata-dovedita';
 export type RiskFactor = 'fara-validare' | 'fara-sistem' | 'fara-strategie';
 
@@ -37,6 +37,7 @@ export interface StartProfile {
 }
 
 const SEGMENT_LABEL: Record<StartSegment, string> = {
+  'de-la-zero': 'Pornește de la zero, fără idee clară',
   'idee-nevalidata': 'Începător cu idee nevalidată',
   'specialist': 'Specialist care vrea să devină antreprenor',
   'tech-digital': 'Fondator cu produs digital',
@@ -68,7 +69,8 @@ export function generateStartProfile(answers: Record<string, any>): StartProfile
   // ── Segment ───────────────────────────────────────────────────────────────
   const situatie = s('s1');
   let segment: StartSegment = 'idee-nevalidata';
-  if (situatie.startsWith('Am un skill')) segment = 'specialist';
+  if (situatie.startsWith('Pornesc de la zero')) segment = 'de-la-zero';
+  else if (situatie.startsWith('Am un skill')) segment = 'specialist';
   else if (situatie.startsWith('Construiesc un produs digital')) segment = 'tech-digital';
   else if (situatie.startsWith('Am pornit ceva înainte')) segment = 'reluare';
   else if (situatie.startsWith('Am deja o afacere')) segment = 'deja-in-business';
@@ -77,7 +79,9 @@ export function generateStartProfile(answers: Record<string, any>): StartProfile
   const incasari = s('s2');
   const conversatii = s('s6');
   let validationStage: ValidationStage = 'zero';
-  if (incasari.startsWith('Vând constant') || incasari.startsWith('Am făcut 1–3')) validationStage = 'plata-dovedita';
+  // s2 = clienți plătitori în ultimele 30 de zile (vechile răspunsuri rămân recunoscute).
+  const aPlatit = ['1–3', '4–10', 'Peste 10', 'Niciunul acum, dar am vândut', 'Vând constant', 'Am făcut 1–3'].some(x => incasari.startsWith(x));
+  if (aPlatit) validationStage = 'plata-dovedita';
   else if (conversatii.startsWith('Cu 10') || conversatii.startsWith('Cu 4–9')) validationStage = 'conversatii-reale';
   else if (conversatii.startsWith('Cu 1–3')) validationStage = 'cerc-apropiat';
 
@@ -99,17 +103,21 @@ export function generateStartProfile(answers: Record<string, any>): StartProfile
   // Metodologia e explicită: cine are venituri validate și clienți recurenți
   // merge în BUSINESS, nu în START.
   const belongsInBusiness =
-    segment === 'deja-in-business' && incasari.startsWith('Vând constant');
+    segment === 'deja-in-business' && ['4–10', 'Peste 10', 'Vând constant'].some(x => incasari.startsWith(x));
 
   // ── Deschiderea la pivot ──────────────────────────────────────────────────
-  const pivot = s('s16');
+  // Pivotul e acum s17 (înainte era s16, iar s17 era urgența numerică).
+  const pivot = typeof answers['s17'] === 'string' ? s('s17') : s('s16');
   const coachability: StartProfile['coachability'] =
     pivot.startsWith('Schimb ideea') ? 'ridicata'
     : pivot.startsWith('Mai insist') || pivot.startsWith('Nu știu') ? 'medie'
     : 'scazuta';
 
   const hoursPerWeek = num('s14', 8);
-  const urgency = num('s17', 5);
+  const urgency = typeof answers['s17'] === 'number' ? num('s17', 5) : 5;
+  const goal = s('s15');
+  const successText = typeof answers['s17'] === 'string' ? s('s16').trim() : '';
+  const revenue = s('s3');
 
   // ── Scor de pregătire ─────────────────────────────────────────────────────
   // Măsoară capacitatea de execuție, nu cunoștințele. Un om cu multe ore
@@ -132,7 +140,6 @@ export function generateStartProfile(answers: Record<string, any>): StartProfile
   if (arr('s7').some(x => x.startsWith('Nu am încă nicio dovadă'))) riskFlags.push('Zero dovezi de piață — merge pe intuiție');
   if (coachability === 'scazuta') riskFlags.push('Nu ia în calcul că ideea ar putea să nu aibă piață');
   if (hoursPerWeek < 5) riskFlags.push(`Doar ${hoursPerWeek} ore pe săptămână — risc de abandon`);
-  if (s('s3').startsWith('Peste 3 ani') && validationStage === 'zero') riskFlags.push('Peste 3 ani de gândit, zero execuție — capcana pregătirii infinite');
   if (arr('s10').some(x => x.startsWith('Simt că mai am de învățat'))) riskFlags.push('Capcana pregătirii infinite, declarată explicit');
   if (segment === 'tech-digital' && validationStage === 'zero') riskFlags.push('Construiește produs fără validare — tiparul clasic al fondatorului tehnic');
   if (belongsInBusiness) riskFlags.push('Are venituri recurente — de verificat dacă locul lui e în BUSINESS');
@@ -142,6 +149,7 @@ export function generateStartProfile(answers: Record<string, any>): StartProfile
   if (validationStage !== 'plata-dovedita') priorityModules.push('st-m-2');
   if (segment === 'specialist') priorityModules.push('st-m-3', 'st-m-8');
   if (segment === 'tech-digital') priorityModules.push('st-m-2', 'st-m-5');
+  if (segment === 'de-la-zero') priorityModules.push('st-m-0', 'st-m-1');
   if (segment === 'idee-nevalidata') priorityModules.push('st-m-1', 'st-m-2');
   if (segment === 'reluare') priorityModules.push('st-m-0', 'st-m-2');
   if (validationStage === 'plata-dovedita') priorityModules.push('st-m-3', 'st-m-4');
@@ -152,9 +160,12 @@ export function generateStartProfile(answers: Record<string, any>): StartProfile
   const pastFailureText = s('s11').trim();
   const briefingParts: string[] = [];
   briefingParts.push(`${SEGMENT_LABEL[segment]}. ${VALIDATION_LABEL[validationStage]}.`);
-  if (ideaText) briefingParts.push(`Vrea să construiască: „${ideaText}"`);
+  if (ideaText) briefingParts.push(`Ce vinde / vrea să vândă: „${ideaText}"`);
+  if (revenue) briefingParts.push(`Venit lunar acum: ${revenue}.`);
+  if (goal) briefingParts.push(`Obiectiv principal: ${goal}.`);
+  if (successText) briefingParts.push(`Va ști că a meritat dacă: „${successText}"`);
   briefingParts.push(`Frica declarată: ${s('s9') || 'nedeclarată'}.`);
-  briefingParts.push(`Deschidere la pivot: ${coachability}. ${hoursPerWeek}h/săptămână disponibile, urgență ${urgency}/10.`);
+  briefingParts.push(`Deschidere la pivot: ${coachability}. ${hoursPerWeek}h/săptămână disponibile.`);
   if (pastFailureText && !/^nu e cazul/i.test(pastFailureText)) {
     briefingParts.push(`Despre eșecul anterior: „${pastFailureText}"`);
   }

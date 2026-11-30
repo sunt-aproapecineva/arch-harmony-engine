@@ -126,7 +126,7 @@ export const OnboardingQuiz: React.FC = () => {
   // Diagnosticul e al cursului, nu al platformei: START are alte întrebări,
   // alte blocuri și alt calcul de profil decât Business.
   const quizDef = getQuizDefinition(courseId);
-  const questions = quizDef?.questions || [];
+  const questions = (quizDef?.questions || []).filter(x => !x.showIf || x.showIf(answers));
   const q = questions[currentIdx];
   const total = questions.length;
   const pct = ((currentIdx + 1) / total) * 100;
@@ -170,7 +170,11 @@ export const OnboardingQuiz: React.FC = () => {
     if (currentIdx === total - 1) {
       const finalAnswers = { ...answers };
       Object.keys(otherValues).forEach(id => {
-        if (otherValues[id]) finalAnswers[id] = otherValues[id];
+        if (otherValues[id] && !Array.isArray(finalAnswers[id])) finalAnswers[id] = otherValues[id];
+      });
+      // Întrebările ascunse de condiții nu se salvează (ex. s11 când s1 s-a schimbat).
+      (quizDef?.questions || []).forEach(x => {
+        if (x.showIf && !x.showIf(answers)) delete finalAnswers[x.id];
       });
       if (user && courseId) {
         // Flagul local e per curs: quizul de Business nu deschide practicumul de Start.
@@ -416,6 +420,9 @@ export const OnboardingQuiz: React.FC = () => {
                     <h2 style={{ fontSize: 'clamp(1.1rem,2.5vw,1.45rem)', color: '#fff', fontWeight: 600, lineHeight: 1.4, marginBottom: 24 }}>
                       {q.question}
                     </h2>
+                    {q.hint && (
+                      <p style={{ marginTop: -14, marginBottom: 20, fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>{q.hint}</p>
+                    )}
 
                     {/* Radio / Select */}
                     {(q.type === 'radio' || q.type === 'select') && (
@@ -520,7 +527,7 @@ export const OnboardingQuiz: React.FC = () => {
                         {q.allowOther && (
                           <input
                             type="text"
-                            placeholder="Alt blocaj: specifică..."
+                            placeholder={courseId === 'start' ? 'Altceva: specifică...' : 'Alt blocaj: specifică...'}
                             value={otherValues[q.id] || ''}
                             onChange={e => {
                               setOtherValues(prev => ({ ...prev, [q.id]: e.target.value }));
@@ -559,6 +566,11 @@ export const OnboardingQuiz: React.FC = () => {
                           }}
                         />
                         <div style={{ marginTop: 8, fontSize: 11, color: 'rgba(255,255,255,0.35)' }}>
+                          {q.examples && q.examples.length > 0 && (
+                            <div style={{ marginBottom: 6 }}>
+                              Exemple: {q.examples.map(ex => `„${ex}”`).join(' · ')}
+                            </div>
+                          )}
                           {String(currentAnswer || '').trim().length < 10
                             ? 'Scrie măcar o propoziție întreagă.'
                             : `${String(currentAnswer).trim().length} caractere`}
@@ -603,7 +615,7 @@ export const OnboardingQuiz: React.FC = () => {
                           <span style={{ fontSize: 48, fontWeight: 700, color: '#C4F0E4', lineHeight: 1 }}>
                             {typeof currentAnswer === 'number' ? currentAnswer : 5}
                           </span>
-                          <span style={{ fontSize: 18, color: 'rgba(255,255,255,0.4)' }}>/10</span>
+                          <span style={{ fontSize: 18, color: 'rgba(255,255,255,0.4)' }}>{q.max === 10 ? '/10' : ' ore'}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8 }}>
                           {Array.from({ length: q.max - q.min + 1 }, (_, i) => i + (q.min || 1)).map(n => (
