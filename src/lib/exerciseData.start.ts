@@ -2056,61 +2056,7 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
     ],
   },
 
-  // ── Modulul 8 · Finanțe ────────────────────────────────────────────────────
-  {
-    exerciseId: "st-e-8-1",
-    type: "form-fields",
-    title: "Structura financiară minimă",
-    instructions: "Afacerile profitabile mor din cash flow, nu din lipsă de clienți. Nu estima — calculează.",
-    fields: [
-      {
-        id: "separare",
-        type: "checkboxes",
-        label: "Separarea banilor",
-        options: [
-          "Am cont de business separat",
-          "Mi-am stabilit un salariu fix din firmă",
-          "Cheltuielile personale nu mai trec prin firmă",
-        ],
-      },
-      { id: "salariu", type: "input", label: "Salariul meu lunar din firmă", placeholder: "Cifra + moneda" },
-      {
-        id: "cashflow",
-        type: "dynamic-table",
-        label: "Cash flow pe următoarele 4 săptămâni",
-        columns: ["Data", "Intrare", "Ieșire", "Sold"],
-        addLabel: "Adaugă o linie",
-      },
-      {
-        id: "costuri_fixe",
-        type: "input",
-        label: "Costuri fixe lunare",
-        placeholder: "Ce plătesc indiferent de vânzări",
-      },
-      { id: "pret_unitar", type: "input", label: "Preț per unitate / client", placeholder: "Cifra" },
-      { id: "cost_variabil", type: "input", label: "Cost variabil per unitate", placeholder: "Cifra" },
-      {
-        id: "prag",
-        type: "input",
-        label: "Pragul meu de rentabilitate",
-        placeholder: "costuri fixe ÷ (preț − cost variabil) = câți clienți lunar",
-      },
-      {
-        id: "comparatie",
-        type: "textarea",
-        label: "Cum stau față de prag acum",
-        placeholder: "Tot ce e sub prag e pierdere. Câți clienți îmi mai lipsesc?",
-      },
-      {
-        id: "politica",
-        type: "textarea",
-        label: "Politica mea de distribuție a profitului pentru primul an",
-        placeholder: "Regula pentru afaceri tinere: 50% rămâne în firmă, 50% e al tău. Ce faci tu și de ce.",
-      },
-    ],
-  },
-
-  // ── Modulul 9 · Investiții ─────────────────────────────────────────────────
+  // ── Modulul 8 · Investiții ─────────────────────────────────────────────────
   {
     exerciseId: "st-e-8-1",
     type: "form-fields",

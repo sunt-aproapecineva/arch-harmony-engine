@@ -27,7 +27,8 @@ export interface StartProfile {
   /** Cât de dispus e să schimbe ideea când datele o contrazic. */
   coachability: 'ridicata' | 'medie' | 'scazuta';
   hoursPerWeek: number;
-  urgency: number;
+  /** Există doar în quizul vechi; versiunea actuală nu mai cere urgența. */
+  urgency: number | null;
   priorityModules: string[];
   riskFlags: string[];
   /** Trei-patru fraze pentru mentor, înainte de primul apel. */
@@ -105,19 +106,21 @@ export function generateStartProfile(answers: Record<string, any>): StartProfile
   const belongsInBusiness =
     segment === 'deja-in-business' && ['4–10', 'Peste 10', 'Vând constant'].some(x => incasari.startsWith(x));
 
-  // ── Deschiderea la pivot ──────────────────────────────────────────────────
-  // Pivotul e acum s17 (înainte era s16, iar s17 era urgența numerică).
-  const pivot = typeof answers['s17'] === 'string' ? s('s17') : s('s16');
+  // ── Versiunea quizului, deschiderea la pivot și venit ─────────────────────
+  // În versiunea actuală s17 este pivotul text. La quizul vechi s17 era urgența
+  // numerică, s16 pivotul, iar s3 durata ideii — nu venitul lunar.
+  const isCurrentQuiz = typeof answers['s17'] === 'string';
+  const pivot = isCurrentQuiz ? s('s17') : s('s16');
   const coachability: StartProfile['coachability'] =
     pivot.startsWith('Schimb ideea') ? 'ridicata'
     : pivot.startsWith('Mai insist') || pivot.startsWith('Nu știu') ? 'medie'
     : 'scazuta';
 
   const hoursPerWeek = num('s14', 8);
-  const urgency = typeof answers['s17'] === 'number' ? num('s17', 5) : 5;
+  const urgency = typeof answers['s17'] === 'number' ? num('s17', 5) : null;
   const goal = s('s15');
-  const successText = typeof answers['s17'] === 'string' ? s('s16').trim() : '';
-  const revenue = s('s3');
+  const successText = isCurrentQuiz ? s('s16').trim() : '';
+  const revenue = isCurrentQuiz ? s('s3') : '';
 
   // ── Scor de pregătire ─────────────────────────────────────────────────────
   // Măsoară capacitatea de execuție, nu cunoștințele. Un om cu multe ore
@@ -129,7 +132,7 @@ export function generateStartProfile(answers: Record<string, any>): StartProfile
   if (coachability === 'scazuta') readiness -= 15;
   if (hoursPerWeek >= 10) readiness += 10;
   if (hoursPerWeek < 5) readiness -= 15;
-  if (urgency >= 8) readiness += 10;
+  if (urgency !== null && urgency >= 8) readiness += 10;
   if (arr('s10').some(x => x.startsWith('Simt că mai am de învățat'))) readiness -= 10;
   if (s('s8').startsWith('Oricui are nevoie')) readiness -= 10;
   readiness = Math.max(0, Math.min(100, readiness));

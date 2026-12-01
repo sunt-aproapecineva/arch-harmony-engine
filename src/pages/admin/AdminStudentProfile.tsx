@@ -723,9 +723,11 @@ export const AdminStudentProfile: React.FC = () => {
               <span style={{ fontSize: 12, color: 'var(--fg-3)' }}>
                 Pregătire: <strong style={{ color: 'var(--fg)' }}>{startProfile.readiness}/100</strong>
               </span>
-              <span style={{ fontSize: 12, color: 'var(--fg-3)' }}>
-                Urgență: <strong style={{ color: startProfile.urgency >= 8 ? 'var(--error)' : 'var(--fg)' }}>{startProfile.urgency}/10</strong>
-              </span>
+              {startProfile.urgency !== null && (
+                <span style={{ fontSize: 12, color: 'var(--fg-3)' }}>
+                  Urgență: <strong style={{ color: startProfile.urgency >= 8 ? 'var(--error)' : 'var(--fg)' }}>{startProfile.urgency}/10</strong>
+                </span>
+              )}
               <span style={{ fontSize: 12, color: 'var(--fg-3)' }}>
                 {startProfile.hoursPerWeek}h/săptămână
               </span>
