@@ -62,3 +62,8 @@
 
 - [x] Add a shared upgrade dialog to the locked module card and direct module page, with Telegram, email and WhatsApp contact links without displaying the phone number.
 - [x] Two contact/access tests passed; signed-in browser verified the module page and dashboard dialog, all three destinations, hidden phone text, Escape dismissal and desktop/mobile fit without runtime errors. Existing module access remains unchanged; live publication is not requested.
+
+# Live recording dialog
+
+- [x] Open recordings in a shared dialog from both Calendar entry points, embedding compatible video links and offering an external link otherwise.
+- [x] Four link-detection tests pass; signed-in browser verified the existing restricted-provider recording and a browser-only YouTube link substitution, rendered player, Escape teardown and desktop/mobile fit without runtime errors. No event links were changed; publication is not requested.

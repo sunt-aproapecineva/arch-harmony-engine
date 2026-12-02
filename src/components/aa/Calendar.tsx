@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X, ExternalLink, Download, PlayCircle } from 'lucide-react';
 import { LiveEvent } from '../../lib/types';
+import { Button } from '@/components/ui/button';
+import { LiveRecordingDialog } from './LiveRecordingDialog';
 
 interface ModuleUnlock {
   date: string;
@@ -108,6 +110,7 @@ export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => 
   const [viewYear, setViewYear] = useState(initial ? initial[0] : today.getFullYear());
   const [viewMonth, setViewMonth] = useState(initial ? initial[1] - 1 : today.getMonth());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [selectedRecording, setSelectedRecording] = useState<LiveEvent | null>(null);
   // Evenimentele vin asincron din context: la primul render `events` e gol,
   // deci starea s-ar bloca pe luna curentă. Cât timp elevul n-a navigat manual,
   // când ajung evenimentele mutăm vederea pe luna primei întâlniri viitoare.
@@ -303,8 +306,8 @@ export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => 
             {recs.map(r => {
               const d = new Date(r.date + 'T12:00:00');
               return (
-                <a key={'rec-' + r.id} href={r.recordingUrl} target="_blank" rel="noopener noreferrer"
-                  style={{ display: 'grid', gridTemplateColumns: '40px 3px minmax(0,1fr) auto', width: '100%', gap: 12, alignItems: 'center', padding: '8px 4px', borderBottom: '1px solid var(--border)', textDecoration: 'none' }}>
+                <Button key={'rec-' + r.id} variant="ghost" onClick={() => setSelectedRecording(r)}
+                  className="grid h-auto w-full grid-cols-[40px_3px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 whitespace-normal rounded-none border-b border-border px-1 py-2 text-left sm:grid-cols-[40px_3px_minmax(0,1fr)_auto]">
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)' }}>{d.toLocaleDateString('ro-RO', { month: 'short' })}</div>
                     <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--fg)', lineHeight: 1.1 }}>{d.getDate()}</div>
@@ -314,10 +317,10 @@ export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => 
                     <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg)' }}>{r.title}</div>
                     <div style={{ fontSize: 11, color: 'var(--fg-3)', marginTop: 2 }}>{[r.time, r.duration].filter(Boolean).join(' · ')}</div>
                   </div>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, color: 'var(--gold)', whiteSpace: 'nowrap' }}>
+                  <span className="col-start-3 inline-flex items-center gap-1 text-xs font-semibold text-gold sm:col-start-auto">
                     <PlayCircle size={13} /> Deschide înregistrarea
                   </span>
-                </a>
+                </Button>
               );
             })}
           </div>
@@ -400,10 +403,9 @@ export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => 
               )}
               <div style={{ display: 'flex', gap: 8, paddingLeft: 16, flexWrap: 'wrap' }}>
                 {ev.recordingUrl && (
-                  <a href={ev.recordingUrl} target="_blank" rel="noopener noreferrer"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 12px', background: 'var(--gold-dim)', border: '1px solid var(--border-hi)', borderRadius: 7, fontSize: 11, fontWeight: 600, color: 'var(--gold)', textDecoration: 'none' }}>
+                  <Button variant="secondary" size="sm" onClick={() => setSelectedRecording(ev)} className="border border-border-hi text-gold">
                     <PlayCircle size={12} /> Deschide înregistrarea
-                  </a>
+                  </Button>
                 )}
                 <a
                   href={toGCalUrl(ev)}
@@ -458,6 +460,7 @@ export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => 
           aici imediat ce sunt anunțate datele.
         </div>
       )}
+      <LiveRecordingDialog event={selectedRecording} onClose={() => setSelectedRecording(null)} />
     </div>
   );
 };
