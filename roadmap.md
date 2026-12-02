@@ -57,3 +57,8 @@
 
 - [x] The screenshot showed the START Edition 2 live announcement on Business Flux 3. The announcement itself was correctly targeted to `start-f2`; the unscoped query returned it because admins may read every flow's announcements.
 - [x] Scope both the student banner and Admin notification preview to the selected flow plus global announcements, clear stale banners on flow change and retain a defensive flow check. Verified Business Flux 3 no longer shows the START banner in the signed-in preview; nine targeted tests pass and the preview build is OK.
+
+# START module 8 curator upgrade
+
+- [x] Add a shared upgrade dialog to the locked module card and direct module page, with Telegram, email and WhatsApp contact links without displaying the phone number.
+- [x] Two contact/access tests passed; signed-in browser verified the module page and dashboard dialog, all three destinations, hidden phone text, Escape dismissal and desktop/mobile fit without runtime errors. Existing module access remains unchanged; live publication is not requested.

@@ -6,6 +6,8 @@ import { courseModulePath } from '../../lib/navigation';
 import { motion } from 'framer-motion';
 import { Lock, CheckCircle2, ChevronRight, BookOpen, Pencil } from 'lucide-react';
 import { Module } from '../../lib/types';
+import { CuratorUpgrade } from './CuratorUpgrade';
+import { showsCuratorUpgrade } from '@/lib/curatorUpgrade';
 
 interface Props {
   module: Module;
@@ -17,7 +19,8 @@ interface Props {
 
 export const ModuleCard: React.FC<Props> = ({ module: mod, progress, locked, active, index }) => {
   const navigate = useNavigate();
-  const { course, flow } = useCourse();
+  const { course, courseId, flow } = useCourse();
+  const upgradeAvailable = showsCuratorUpgrade(courseId, mod.id, locked);
   const unlockAt = moduleUnlockDate(mod, flow);
   const done = progress === 100;
 
@@ -45,7 +48,7 @@ export const ModuleCard: React.FC<Props> = ({ module: mod, progress, locked, act
         borderRadius: 16,
         padding: 20,
         cursor: locked ? 'not-allowed' : 'pointer',
-        opacity: locked ? 0.55 : 1,
+        opacity: locked && !upgradeAvailable ? 0.55 : 1,
         position: 'relative',
         overflow: 'hidden',
         transition: 'border-color 0.2s, box-shadow 0.2s',
@@ -136,7 +139,7 @@ export const ModuleCard: React.FC<Props> = ({ module: mod, progress, locked, act
 
         {/* CTA button row */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          {locked ? (
+          {upgradeAvailable ? <CuratorUpgrade module={mod} /> : locked ? (
             <div
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,

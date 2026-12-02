@@ -13,3 +13,4 @@
 - Keep ClickUp credentials and task mutations in the server-only sync module; reuse the persisted student task/subtask/comment IDs so exercise saves and briefing regeneration update existing ClickUp records without AI generation or duplicates.
 
 - ClickUp inactivity tags are recomputed by a daily scheduled callback plus an admin button, and cleared on the student's next exercise save, because inactive students emit no events.
+- Reuse CuratorUpgrade and its browser-safe contact configuration for the locked START investment module card and direct page; the contact dialog must not grant access or change existing module gates.

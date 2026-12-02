@@ -16,6 +16,8 @@ import { useAuthContext } from '../context/AuthContext';
 import { hasCompletedOnboarding } from '../lib/access';
 import { getVisibleLessons } from '../lib/lessonVisibility';
 import { formatLessonNumber, formatExerciseNumber } from '../lib/lessonNumbering';
+import { CuratorUpgrade } from '../components/aa/CuratorUpgrade';
+import { showsCuratorUpgrade } from '../lib/curatorUpgrade';
 
 export const ModulePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -213,6 +215,13 @@ export const ModulePage: React.FC = () => {
           </div>
         )}
       </motion.div>
+
+      {showsCuratorUpgrade(courseId, module.id, locked) && (
+        <section className="mb-8 border-y border-border py-5">
+          <p className="mb-3 text-sm leading-relaxed text-fg-2">Pentru acces la Modulul 8, discută cu curatorul despre upgrade.</p>
+          <CuratorUpgrade module={module} />
+        </section>
+      )}
 
       {/* Vertical Timeline — Feature 5 */}
       <motion.div
