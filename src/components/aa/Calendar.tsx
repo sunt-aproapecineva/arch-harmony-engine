@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, X, ExternalLink, Download } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, ExternalLink, Download, PlayCircle } from 'lucide-react';
 import { LiveEvent } from '../../lib/types';
 
 interface ModuleUnlock {
@@ -293,6 +293,37 @@ export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => 
         </div>
       </div>
 
+      {/* Înregistrările întâlnirilor trecute, cele mai noi primele */}
+      {(() => {
+        const recs = events.filter(e => e.recordingUrl).sort((a, b) => b.date.localeCompare(a.date));
+        if (recs.length === 0) return null;
+        return (
+          <div style={{ margin: '0 16px 16px', borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+            <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--fg-3)', marginBottom: 8 }}>Înregistrări live</div>
+            {recs.map(r => {
+              const d = new Date(r.date + 'T12:00:00');
+              return (
+                <a key={'rec-' + r.id} href={r.recordingUrl} target="_blank" rel="noopener noreferrer"
+                  style={{ display: 'grid', gridTemplateColumns: '40px 3px minmax(0,1fr) auto', width: '100%', gap: 12, alignItems: 'center', padding: '8px 4px', borderBottom: '1px solid var(--border)', textDecoration: 'none' }}>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)' }}>{d.toLocaleDateString('ro-RO', { month: 'short' })}</div>
+                    <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--fg)', lineHeight: 1.1 }}>{d.getDate()}</div>
+                  </div>
+                  <div style={{ alignSelf: 'stretch', borderRadius: 2, background: 'var(--gold)' }} />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg)' }}>{r.title}</div>
+                    <div style={{ fontSize: 11, color: 'var(--fg-3)', marginTop: 2 }}>{[r.time, r.duration].filter(Boolean).join(' · ')}</div>
+                  </div>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, color: 'var(--gold)', whiteSpace: 'nowrap' }}>
+                    <PlayCircle size={13} /> Deschide înregistrarea
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        );
+      })()}
+
       {/* Următoarele evenimente — listă în stil Apple, ca elevul să vadă ce e fiecare punct */}
       {(() => {
         const upcoming = [
@@ -368,6 +399,12 @@ export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => 
                 </div>
               )}
               <div style={{ display: 'flex', gap: 8, paddingLeft: 16, flexWrap: 'wrap' }}>
+                {ev.recordingUrl && (
+                  <a href={ev.recordingUrl} target="_blank" rel="noopener noreferrer"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 12px', background: 'var(--gold-dim)', border: '1px solid var(--border-hi)', borderRadius: 7, fontSize: 11, fontWeight: 600, color: 'var(--gold)', textDecoration: 'none' }}>
+                    <PlayCircle size={12} /> Deschide înregistrarea
+                  </a>
+                )}
                 <a
                   href={toGCalUrl(ev)}
                   target="_blank"

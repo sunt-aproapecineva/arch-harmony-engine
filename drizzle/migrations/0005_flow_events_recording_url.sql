@@ -1,0 +1,1 @@
+ALTER TABLE public.flow_events ADD COLUMN IF NOT EXISTS recording_url text;

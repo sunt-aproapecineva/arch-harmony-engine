@@ -51,6 +51,7 @@ export interface FlowEvent {
   time: string;
   duration: string;
   workshopThemes?: string[];
+  recordingUrl?: string;
 }
 
 const cacheKey = (userId: string) => `aa_flow_${userId}`;
@@ -100,7 +101,7 @@ export async function fetchFlowEvents(flowId: string): Promise<FlowEvent[]> {
   try {
     const { data, error } = await supabase
       .from('flow_events')
-      .select('id,flow_id,type,title,description,event_date,event_time,duration,workshop_themes')
+      .select('id,flow_id,type,title,description,event_date,event_time,duration,workshop_themes,recording_url')
       .eq('flow_id', flowId)
       .order('event_date');
     if (error) throw error;
@@ -113,6 +114,7 @@ export async function fetchFlowEvents(flowId: string): Promise<FlowEvent[]> {
       date: r.event_date,
       time: r.event_time || '',
       duration: r.duration || '',
+      recordingUrl: r.recording_url || undefined,
       workshopThemes: Array.isArray(r.workshop_themes) ? r.workshop_themes : undefined,
     }));
   } catch (error) {
