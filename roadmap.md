@@ -67,3 +67,9 @@
 
 - [x] Open recordings in a shared dialog from both Calendar entry points, embedding compatible video links and offering an external link otherwise.
 - [x] Four link-detection tests pass; signed-in browser verified the existing restricted-provider recording and a browser-only YouTube link substitution, rendered player, Escape teardown and desktop/mobile fit without runtime errors. No event links were changed; publication is not requested.
+
+# Module completion progression
+
+- [ ] Preserve modules already open for existing enrollments, require completed lessons and required exercise fields for the next module, exempt admins, and exclude the partnership/team-feedback exercises.
+- [ ] Show optional labels and concrete missing-work messages; block direct lessons and next-module navigation.
+- [ ] Run focused regression tests and verify the student/admin flows in the browser.

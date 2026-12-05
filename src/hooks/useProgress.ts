@@ -5,8 +5,9 @@ import { supabase, isMockMode } from '../lib/supabase';
 import { useAuthContext } from '../context/AuthContext';
 import { useCourse } from '../context/CourseContext';
 import { getCourseModules } from '../lib/content';
-import { isModuleUnlocked } from '../lib/flows';
 import { getVisibleLessons } from '../lib/lessonVisibility';
+import { enrollmentForCourse } from '../lib/enrollments';
+import { getModuleAccessState, getModuleRequirementStatus } from '../lib/moduleProgression';
 
 const STORAGE_PROGRESS_KEY = 'aa_progress';
 
@@ -66,25 +67,38 @@ export function useProgress(explicitCourseId?: string) {
   const modules = courseId === contextCourseId ? contextModules : getCourseModules(courseId);
   const [progress, setProgress] = useState<Progress[]>([]);
   const [exerciseDone, setExerciseDone] = useState<string[]>([]);
+  const [exerciseResponses, setExerciseResponses] = useState<Record<string, unknown>>({});
   const [loading, setLoading] = useState(true);
 
   const fetchProgress = useCallback(async () => {
     if (!user) {
       setProgress([]);
       setExerciseDone([]);
+      setExerciseResponses({});
       setLoading(false);
       return;
     }
 
     if (isMockMode) {
       setProgress(getMockProgress(user.id));
+      const responses: Record<string, unknown> = {};
+      modules.flatMap(module => getVisibleLessons(module)).forEach(lesson => {
+        if (lesson.type !== 'exercise') return;
+        const exerciseId = lesson.exercise_id || lesson.id;
+        try {
+          const raw = localStorage.getItem(`aa_ex_${user.id}_${exerciseId}`);
+          if (raw) responses[exerciseId] = JSON.parse(raw);
+        } catch { /* păstrăm răspunsul ca absent dacă JSON-ul local e corupt */ }
+      });
+      setExerciseResponses(responses);
       setLoading(false);
       return;
     }
 
-    const [progressRes, exRes] = await Promise.all([
+    const [progressRes, exRes, responseRes] = await Promise.all([
       supabase!.from('progress').select('*').eq('user_id', user.id),
       supabase!.from('exercise_completions').select('exercise_id').eq('user_id', user.id),
+      supabase!.from('exercise_responses').select('exercise_id,response').eq('user_id', user.id),
     ]);
 
     // La eroare NU golim starea. `data` e null când interogarea eșuează, iar
@@ -96,8 +110,12 @@ export function useProgress(explicitCourseId?: string) {
     if (!exRes.error && exRes.data) setExerciseDone(exRes.data.map((r: any) => r.exercise_id));
     else if (exRes.error) console.warn('[Progress] exerciții: citire eșuată; păstrez starea', exRes.error);
 
+    if (!responseRes.error && responseRes.data) {
+      setExerciseResponses(Object.fromEntries(responseRes.data.map((row: any) => [row.exercise_id, row.response])));
+    } else if (responseRes.error) console.warn('[Progress] răspunsuri: citire eșuată; păstrez starea', responseRes.error);
+
     setLoading(false);
-  }, [user]);
+  }, [user, modules]);
 
   useEffect(() => {
     fetchProgress();
@@ -109,6 +127,17 @@ export function useProgress(explicitCourseId?: string) {
     window.addEventListener('aa_ex_completion_changed', handler);
     return () => window.removeEventListener('aa_ex_completion_changed', handler);
   }, [fetchProgress]);
+
+  // Autosave-ul exercițiilor actualizează și poarta de progresie, fără reîncărcare.
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ exerciseId?: string; response?: unknown; ok?: boolean }>).detail;
+      if (!detail?.ok || !detail.exerciseId) return;
+      setExerciseResponses(previous => ({ ...previous, [detail.exerciseId as string]: detail.response }));
+    };
+    window.addEventListener('aa_ex_response_changed', handler);
+    return () => window.removeEventListener('aa_ex_response_changed', handler);
+  }, []);
 
   const markComplete = useCallback(
     async (lessonId: string) => {
@@ -271,13 +300,36 @@ export function useProgress(explicitCourseId?: string) {
    * Fără calculul relativ, orice flux nou primea tot practicumul deblocat din prima
    * zi, pentru că datele scrise în cod erau deja trecute.
    */
-  const isModuleLocked = useCallback(
-    (moduleIndex: number): boolean => {
-      const mod = modules[moduleIndex];
-      if (!mod) return true;
-      return !isModuleUnlocked(mod, flow);
+  const getModuleAccess = useCallback(
+    (moduleIndex: number) => getModuleAccessState({
+      moduleIndex,
+      modules,
+      flow,
+      enrollment: enrollmentForCourse(user?.enrollments, courseId),
+      isAdmin: user?.role === 'admin',
+      loading,
+      progressIds: new Set(progress.map(entry => entry.lesson_id)),
+      exerciseResponses,
+    }),
+    [modules, flow, user, courseId, loading, progress, exerciseResponses]
+  );
+
+  const getModuleRequirements = useCallback(
+    (moduleId: string) => {
+      const module = modules.find(item => item.id === moduleId);
+      if (!module) return null;
+      return getModuleRequirementStatus(
+        module,
+        new Set(progress.map(entry => entry.lesson_id)),
+        exerciseResponses,
+      );
     },
-    [modules, flow]
+    [modules, progress, exerciseResponses]
+  );
+
+  const isModuleLocked = useCallback(
+    (moduleIndex: number): boolean => getModuleAccess(moduleIndex).locked,
+    [getModuleAccess]
   );
 
   /**
@@ -332,6 +384,8 @@ export function useProgress(explicitCourseId?: string) {
     getOverallProgress,
     getOverallProgressFor,
     getPendingGate,
+    getModuleAccess,
+    getModuleRequirements,
     isModuleLocked,
     getCompletedLessonsCount,
     getTotalLessonsCount,

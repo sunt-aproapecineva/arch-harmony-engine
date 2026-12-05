@@ -22,6 +22,8 @@ import { formatLessonNumber, formatExerciseNumber, formatExerciseTitle } from '.
 import { useLessonNote } from '../hooks/useLessonNote';
 import { YouTubePlayer } from '../components/aa/YouTubePlayer';
 import { getVisibleLessons } from '../lib/lessonVisibility';
+import { isExerciseResponseComplete } from '../lib/exerciseCompletion';
+import { isOptionalExercise } from '../lib/moduleProgression';
 
 
 function isTrackableTimelineItem(lesson: Lesson): boolean {
@@ -162,8 +164,9 @@ const NavButtons: React.FC<{
   next: Lesson | null;
   nextModuleLesson: Lesson | null;
   nextModuleTitle: string | undefined;
+  nextModuleLocked?: boolean;
   module: Module;
-}> = ({ prev, next, nextModuleLesson, nextModuleTitle, module }) => {
+}> = ({ prev, next, nextModuleLesson, nextModuleTitle, nextModuleLocked = false, module }) => {
   const navigate = useNavigate();
   const { course } = useCourse();
   return (
@@ -202,14 +205,14 @@ const NavButtons: React.FC<{
             <ChevronRight size={16} style={{ color: 'var(--fg-3)', flexShrink: 0 }} />
           </button>
         ) : nextModuleLesson ? (
-          <button onClick={() => navigate(courseLessonPath(course, nextModuleLesson.id))} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, padding: '12px 14px', background: 'var(--accent-dim)', border: '1px solid rgba(196,240,228,0.2)', borderRadius: 10, cursor: 'pointer', textAlign: 'right', transition: 'background 0.15s' }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'rgba(196,240,228,0.18)')}
+          <button onClick={() => { if (!nextModuleLocked) navigate(courseLessonPath(course, nextModuleLesson.id)); }} disabled={nextModuleLocked} title={nextModuleLocked ? 'Finalizează mai întâi lecțiile și exercițiile obligatorii anterioare' : undefined} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, padding: '12px 14px', background: 'var(--accent-dim)', border: '1px solid rgba(196,240,228,0.2)', borderRadius: 10, cursor: nextModuleLocked ? 'not-allowed' : 'pointer', opacity: nextModuleLocked ? 0.55 : 1, textAlign: 'right', transition: 'background 0.15s' }}
+            onMouseEnter={e => { if (!nextModuleLocked) e.currentTarget.style.background = 'rgba(196,240,228,0.18)'; }}
             onMouseLeave={e => (e.currentTarget.style.background = 'var(--accent-dim)')}>
             <span>
-              <div style={{ fontSize: 10, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>Modul următor</div>
-              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 160 }}>{nextModuleTitle}</div>
+              <div style={{ fontSize: 10, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>{nextModuleLocked ? 'Modul următor blocat' : 'Modul următor'}</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 160 }}>{nextModuleLocked ? 'Finalizează modulele anterioare' : nextModuleTitle}</div>
             </span>
-            <ChevronRight size={16} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+            {nextModuleLocked ? <Lock size={16} style={{ color: 'var(--fg-3)' }} /> : <ChevronRight size={16} style={{ color: 'var(--accent)', flexShrink: 0 }} />}
           </button>
         ) : null}
       </div>
@@ -267,7 +270,7 @@ export const LessonPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { course, courseId, modules, flow } = useCourse();
-  const { markComplete, unmarkComplete, markExerciseComplete, unmarkExerciseComplete, isCompleted, isModuleLocked } = useProgress();
+  const { markComplete, unmarkComplete, markExerciseComplete, unmarkExerciseComplete, isCompleted, getModuleAccess } = useProgress();
   const { user } = useAuthContext();
   const [completing, setCompleting] = useState(false);
   const [justCompletedLessonId, setJustCompletedLessonId] = useState<string | null>(null);
@@ -343,8 +346,9 @@ export const LessonPage: React.FC = () => {
 
   // Module lock
   const moduleIdx = modules.findIndex(m => m.id === module!.id);
-  if (isModuleLocked(moduleIdx)) {
-    const unlockAt = moduleUnlockDate(module, flow);
+  const moduleAccess = getModuleAccess(moduleIdx);
+  if (moduleAccess.locked) {
+    const unlockAt = moduleAccess.reason === 'schedule' ? moduleUnlockDate(module, flow) : null;
     const unlockDate = unlockAt
       ? unlockAt.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' })
       : null;
@@ -356,7 +360,13 @@ export const LessonPage: React.FC = () => {
           </div>
           <h2 className="font-aboreto" style={{ fontSize: 20, color: 'var(--fg)', marginBottom: 10 }}>Modul blocat</h2>
           <p style={{ fontSize: 14, color: 'var(--fg-3)', lineHeight: 1.65, marginBottom: 24 }}>
-            {unlockDate ? <>Modulul <strong style={{ color: 'var(--fg-2)' }}>{module.title}</strong> se deblochează pe <strong style={{ color: 'var(--gold)' }}>{unlockDate}</strong>.</> : <>Modulul este încă indisponibil.</>}
+            {moduleAccess.reason === 'loading'
+              ? 'Se verifică progresul…'
+              : moduleAccess.reason === 'progress'
+                ? <>Finalizează toate lecțiile și exercițiile obligatorii anterioare. <strong style={{ color: 'var(--gold)' }}>{moduleAccess.message}</strong></>
+                : unlockDate
+                  ? <>Modulul <strong style={{ color: 'var(--fg-2)' }}>{module.title}</strong> se deblochează pe <strong style={{ color: 'var(--gold)' }}>{unlockDate}</strong>.</>
+                  : <>Modulul este încă indisponibil.</>}
           </p>
           <button onClick={() => navigate(courseDashboardPath(course))} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 20px', background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border)', color: 'var(--fg-2)', borderRadius: 10, cursor: 'pointer', fontSize: 13 }}>
             <ChevronLeft size={14} /> Înapoi la dashboard
@@ -377,7 +387,8 @@ export const LessonPage: React.FC = () => {
   const nextLesson = timelineIndex >= 0 && timelineIndex < timelineLessons.length - 1 ? timelineLessons[timelineIndex + 1] : null;
   const moduleIndex = modules.findIndex(m => m.id === module!.id);
   const nextModule = moduleIndex < modules.length - 1 ? modules[moduleIndex + 1] : null;
-  const nextModuleLesson = nextModule?.lessons[0] || null;
+  const nextModuleLesson = nextModule ? getVisibleLessons(nextModule)[0] || null : null;
+  const nextModuleLocked = nextModule ? getModuleAccess(moduleIndex + 1).locked : false;
 
   const trackableLessons = timelineLessons.filter(isTrackableTimelineItem);
   const completedCount = trackableLessons.filter(l => isCompleted(l.id)).length;
@@ -395,6 +406,9 @@ export const LessonPage: React.FC = () => {
         const exerciseDraft = userDraft ?? anonDraft;
         if (exerciseDraft === null) {
           throw new Error('Completează exercițiul înainte să îl marchezi ca finalizat.');
+        }
+        if (!isExerciseResponseComplete(lesson!.exercise_id, exerciseDraft)) {
+          throw new Error('Completează toate câmpurile exercițiului înainte de finalizare. Rândurile începute trebuie completate integral.');
         }
         await flushExerciseResponse(lesson!.exercise_id, exerciseDraft);
       }
@@ -500,6 +514,11 @@ export const LessonPage: React.FC = () => {
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold)', background: 'var(--gold-dim)', border: '1px solid rgba(201,169,110,0.25)', padding: '4px 12px', borderRadius: 99 }}>
                       <Pencil size={10} /> Exercițiu practic {exNumber}
                     </span>
+                    {isOptionalExercise(lesson.exercise_id) && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: 10, color: 'var(--fg-2)', background: 'var(--bg-3)', border: '1px solid var(--border)', padding: '4px 10px', borderRadius: 99, fontWeight: 600 }}>
+                        Opțional
+                      </span>
+                    )}
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, color: 'var(--fg-3)', background: 'var(--bg-3)', border: '1px solid var(--border)', padding: '4px 10px', borderRadius: 99 }}>
                       <Clock size={10} /> {lesson.duration_min} min
                     </span>
@@ -535,7 +554,7 @@ export const LessonPage: React.FC = () => {
                     <p style={{ marginTop: 10, fontSize: 13, color: 'var(--error)' }}>{completeError}</p>
                   )}
                 </div>
-                <NavButtons prev={prevLesson} next={nextLesson} nextModuleLesson={nextModuleLesson} nextModuleTitle={nextModule?.title} module={module} />
+                <NavButtons prev={prevLesson} next={nextLesson} nextModuleLesson={nextModuleLesson} nextModuleTitle={nextModule?.title} nextModuleLocked={nextModuleLocked} module={module} />
               </motion.div>
             </div>
 
@@ -779,7 +798,7 @@ export const LessonPage: React.FC = () => {
             </AnimatePresence>
           </motion.div>
 
-          <NavButtons prev={prevLesson} next={nextLesson} nextModuleLesson={nextModuleLesson} nextModuleTitle={nextModule?.title} module={module} />
+          <NavButtons prev={prevLesson} next={nextLesson} nextModuleLesson={nextModuleLesson} nextModuleTitle={nextModule?.title} nextModuleLocked={nextModuleLocked} module={module} />
         </div>
 
         {/* Sidebar */}

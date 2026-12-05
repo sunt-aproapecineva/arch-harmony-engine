@@ -28,8 +28,13 @@ export function subscribeExerciseSync(exerciseId: string, listener: SyncListener
   };
 }
 
-function notifyExerciseSync(exerciseId: string, result: SyncResult) {
+function notifyExerciseSync(exerciseId: string, result: SyncResult, response?: unknown) {
   listeners.get(exerciseId)?.forEach((listener) => listener({ ...result, exerciseId }));
+  if (result.ok && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('aa_ex_response_changed', {
+      detail: { exerciseId, response, ok: true },
+    }));
+  }
 }
 
 const inactiveTagCleared = new Set<string>();
@@ -97,7 +102,7 @@ export function pushExerciseResponse(exerciseId: string, response: unknown, inte
           notifyExerciseSync(exerciseId, { ok: false, error: error.message });
           return;
         }
-        notifyExerciseSync(exerciseId, { ok: true });
+        notifyExerciseSync(exerciseId, { ok: true }, response);
         syncClickUpAfterSave(userId, exerciseId);
       } catch (e) {
         console.error('[exerciseSync] push failed', e);
@@ -137,7 +142,7 @@ export async function flushExerciseResponse(exerciseId: string, response: unknow
     { onConflict: 'user_id,exercise_id' }
   );
   if (error) throw new Error(error.message || 'Nu am putut salva răspunsul exercițiului.');
-  notifyExerciseSync(exerciseId, { ok: true });
+  notifyExerciseSync(exerciseId, { ok: true }, response);
   syncClickUpAfterSave(userId, exerciseId);
 }
 

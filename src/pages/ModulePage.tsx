@@ -18,12 +18,13 @@ import { getVisibleLessons } from '../lib/lessonVisibility';
 import { formatLessonNumber, formatExerciseNumber } from '../lib/lessonNumbering';
 import { CuratorUpgrade } from '../components/aa/CuratorUpgrade';
 import { showsCuratorUpgrade } from '../lib/curatorUpgrade';
+import { isOptionalExercise } from '../lib/moduleProgression';
 
 export const ModulePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuthContext();
-  const { getModuleProgress, isModuleLocked, isCompleted, getPendingGate } = useProgress();
+  const { getModuleProgress, getModuleAccess, isCompleted, getPendingGate } = useProgress();
   const { course, courseId, modules } = useCourse();
   const quizDone = hasCompletedOnboarding(user, courseId);
   const [quizModalOpen, setQuizModalOpen] = useState(false);
@@ -54,9 +55,10 @@ export const ModulePage: React.FC = () => {
     );
   }
 
-  const locked = isModuleLocked(moduleIndex);
-  // Modulul-poartă nelivrat (la START: Validarea). Avertizează, nu blochează.
-  const pendingGate = getPendingGate(moduleIndex);
+  const moduleAccess = getModuleAccess(moduleIndex);
+  const locked = moduleAccess.locked;
+  // Modulul-poartă nelivrat (la START: Validarea). Avertizează doar dacă modulul e accesibil.
+  const pendingGate = locked ? null : getPendingGate(moduleIndex);
   const progress = getModuleProgress(module.id);
   const done = progress === 100;
 
@@ -86,6 +88,26 @@ export const ModulePage: React.FC = () => {
         <ChevronRight size={12} />
         <span style={{ color: 'var(--fg)' }}>{module.title}</span>
       </div>
+
+      {(moduleAccess.reason === 'progress' || moduleAccess.reason === 'loading') && (
+        <div role="status" style={{
+          display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 24,
+          padding: '14px 16px', borderRadius: 12,
+          background: 'var(--gold-dim)', border: '1px solid var(--border-hi)',
+        }}>
+          <Lock size={17} style={{ color: 'var(--gold)', flexShrink: 0, marginTop: 1 }} />
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg)', marginBottom: 4 }}>
+              {moduleAccess.reason === 'loading' ? 'Se verifică progresul…' : 'Finalizează modulele anterioare'}
+            </div>
+            {moduleAccess.reason === 'progress' && (
+              <p style={{ fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.6, margin: 0 }}>
+                Acest modul se deschide după toate lecțiile și exercițiile obligatorii anterioare. {moduleAccess.message}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {pendingGate && (
         <div style={{
@@ -216,7 +238,7 @@ export const ModulePage: React.FC = () => {
         )}
       </motion.div>
 
-      {showsCuratorUpgrade(courseId, module.id, locked) && (
+      {showsCuratorUpgrade(courseId, module.id, locked && moduleAccess.reason === 'schedule') && (
         <section className="mb-8 border-y border-border py-5">
           <p className="mb-3 text-sm leading-relaxed text-fg-2">Pentru acces la Modulul 8, discută cu curatorul despre upgrade.</p>
           <CuratorUpgrade module={module} />
@@ -338,7 +360,7 @@ export const ModulePage: React.FC = () => {
                         </div>
                         {isExLesson && (
                           <div className="aa-hide-sm" style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--gold)', background: 'var(--gold-dim)', border: '1px solid var(--border-hi)', padding: '2px 6px', borderRadius: 4 }}>
-                            Interactiv
+                            {isOptionalExercise(lesson.exercise_id || lesson.id) ? 'Opțional' : 'Interactiv'}
                           </div>
                         )}
                         {lesson.pdf_url && !isExLesson && (

@@ -15,12 +15,14 @@ interface Props {
   locked: boolean;
   active: boolean;
   index: number;
+  lockReason?: 'schedule' | 'progress' | 'loading' | null;
+  lockMessage?: string;
 }
 
-export const ModuleCard: React.FC<Props> = ({ module: mod, progress, locked, active, index }) => {
+export const ModuleCard: React.FC<Props> = ({ module: mod, progress, locked, active, index, lockReason = null, lockMessage = '' }) => {
   const navigate = useNavigate();
   const { course, courseId, flow } = useCourse();
-  const upgradeAvailable = showsCuratorUpgrade(courseId, mod.id, locked);
+  const upgradeAvailable = showsCuratorUpgrade(courseId, mod.id, locked && lockReason === 'schedule');
   const unlockAt = moduleUnlockDate(mod, flow);
   const done = progress === 100;
 
@@ -137,6 +139,12 @@ export const ModuleCard: React.FC<Props> = ({ module: mod, progress, locked, act
           </div>
         </div>
 
+        {locked && lockReason === 'progress' && lockMessage && (
+          <p style={{ margin: '0 0 12px', fontSize: 11, lineHeight: 1.55, color: 'var(--gold)' }}>
+            {lockMessage}
+          </p>
+        )}
+
         {/* CTA button row */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           {upgradeAvailable ? <CuratorUpgrade module={mod} /> : locked ? (
@@ -149,9 +157,13 @@ export const ModuleCard: React.FC<Props> = ({ module: mod, progress, locked, act
               }}
             >
               <Lock size={11} />
-              {unlockAt
-                ? `Se deblochează ${unlockAt.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}`
-                : 'Indisponibil'}
+              {lockReason === 'loading'
+                ? 'Se verifică progresul…'
+                : lockReason === 'progress'
+                  ? 'Finalizează modulele anterioare'
+                  : unlockAt
+                    ? `Se deblochează ${unlockAt.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}`
+                    : 'Indisponibil'}
             </div>
           ) : (
             <div

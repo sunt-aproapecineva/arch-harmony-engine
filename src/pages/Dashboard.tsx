@@ -90,7 +90,7 @@ function toLocalISODate(d: Date): string {
 
 export const Dashboard: React.FC = () => {
   const { user } = useAuthContext();
-  const { getModuleProgress, getOverallProgress, isModuleLocked, getCompletedLessonsCount, getTotalLessonsCount, isCompleted, progress } = useProgress();
+  const { getModuleProgress, getOverallProgress, getModuleAccess, getCompletedLessonsCount, getTotalLessonsCount, isCompleted, progress } = useProgress();
   const navigate = useNavigate();
 
   const { course, courseId, modules, liveEvents, tariff: courseTariff, flow, adminFlows, setPreviewFlowId } = useCourse();
@@ -108,7 +108,7 @@ export const Dashboard: React.FC = () => {
 
   // Un curs fără module e o stare reală (START înainte de filmare): `modules[0]` ar fi
   // undefined și `.lessons[0]` arunca, lăsând dashboard-ul alb.
-  const currentModule = modules.find((m, i) => !isModuleLocked(i) && getModuleProgress(m.id) < 100) || modules[0] || null;
+  const currentModule = modules.find((m, i) => !getModuleAccess(i).locked && getModuleProgress(m.id) < 100) || modules[0] || null;
   const currentLesson = currentModule?.lessons?.[0] || null;
   const currentProgress = currentModule ? getModuleProgress(currentModule.id) : 0;
   const currentModuleLessons = (currentModule?.lessons || []).filter(
@@ -409,7 +409,7 @@ export const Dashboard: React.FC = () => {
             <div style={{ padding: '8px 0' }}>
               {modules.map((mod, idx) => {
                 const pct = getModuleProgress(mod.id);
-                const locked = isModuleLocked(idx);
+                const locked = getModuleAccess(idx).locked;
                 const done = pct === 100;
                 const active = mod.id === currentModule.id;
                 return (
@@ -506,17 +506,22 @@ export const Dashboard: React.FC = () => {
             <span style={{ fontSize: 12, color: 'var(--fg-3)' }}>{completedModules}/{modules.length} finalizate</span>
           </div>
           <div className="module-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 }}>
-            {modules.map((mod, idx) => (
-              <div key={mod.id} onClick={!quizDone ? (e) => { e.preventDefault(); e.stopPropagation(); setQuizModalOpen(true); } : undefined}>
-                <ModuleCard
-                  module={mod}
-                  progress={getModuleProgress(mod.id)}
-                  locked={!quizDone || isModuleLocked(idx)}
-                  active={mod.id === currentModule.id}
-                  index={idx}
-                />
-              </div>
-            ))}
+            {modules.map((mod, idx) => {
+              const access = getModuleAccess(idx);
+              return (
+                <div key={mod.id} onClick={!quizDone ? (e) => { e.preventDefault(); e.stopPropagation(); setQuizModalOpen(true); } : undefined}>
+                  <ModuleCard
+                    module={mod}
+                    progress={getModuleProgress(mod.id)}
+                    locked={!quizDone || access.locked}
+                    active={mod.id === currentModule.id}
+                    index={idx}
+                    lockReason={access.reason}
+                    lockMessage={access.message}
+                  />
+                </div>
+              );
+            })}
           </div>
         </motion.div>
 
