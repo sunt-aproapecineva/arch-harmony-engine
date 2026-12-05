@@ -140,6 +140,6 @@ export interface LiveEvent {
   duration: string;
   description: string;
   workshopThemes?: string[];
-  /** Link spre înregistrarea întâlnirii, după ce a avut loc. */
+  /** Link de participare pentru un eveniment viitor sau înregistrarea după întâlnire. */
   recordingUrl?: string;
 }

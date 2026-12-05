@@ -298,7 +298,7 @@ export const Dashboard: React.FC = () => {
                     background: nextEvent.type === 'zoom' ? 'rgba(74,222,128,0.1)' : 'rgba(201,169,110,0.1)',
                     border: `1px solid ${nextEvent.type === 'zoom' ? 'rgba(74,222,128,0.25)' : 'rgba(201,169,110,0.25)'}`,
                   }}>
-                    {nextEvent.type === 'zoom' ? <><Video size={9} /> Zoom Live</> : <><Wrench size={9} /> Workshop</>}
+                    {nextEvent.type === 'zoom' ? <><Video size={9} /> Live de grup</> : <><Wrench size={9} /> Workshop</>}
                   </span>
                   {/* Countdown badge */}
                   <span style={{

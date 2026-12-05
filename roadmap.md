@@ -73,3 +73,9 @@
 - [x] Preserve modules already open for existing enrollments, require completed lessons and required exercise fields for the next module, exempt admins, and exclude the partnership/team-feedback exercises.
 - [x] Show optional labels and concrete missing-work messages; block direct lessons and next-module navigation.
 - [x] All 49 platform tests pass and the preview build is OK; signed-in browser verified both optional labels and the admin exception without runtime errors. A separate new-student browser session was not run because test-user creation was declined; new-student, grandfathering, optional-exercise and field-validation scenarios are covered by regression tests.
+
+# Calendar live links and labels
+
+- [x] Show administrator-entered event titles in calendar cells and remove generated Zoom labels; Admin uses „Google Meet”, „Live de grup” and „Link Live sau înregistrare”.
+- [x] Keep event-row text readable on hover with a subtle semantic background; signed-in browser confirmed dark `bg-3` and light foreground, with no runtime errors.
+- [x] Open future meeting links directly with „Deschide linkul pentru Live”; keep past recordings in the recording dialog. Verified at desktop and 825 px, including the day-detail action and the real Google Meet destination. All 54 tests and typecheck pass.

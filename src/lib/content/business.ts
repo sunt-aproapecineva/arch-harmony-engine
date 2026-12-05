@@ -1034,7 +1034,7 @@ export const BUSINESS_MODULES: Module[] = [
   },
 ];
 
-/** Evenimentele live ale cursului Business (Zoom de grup, workshopuri). */
+/** Evenimentele live ale cursului Business (întâlniri de grup și workshopuri). */
 export const BUSINESS_LIVE_EVENTS: LiveEvent[] = [
   {
     id: 'ev-1',

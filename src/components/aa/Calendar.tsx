@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, X, ExternalLink, Download, PlayCircle } from
 import { LiveEvent } from '../../lib/types';
 import { Button } from '@/components/ui/button';
 import { LiveRecordingDialog } from './LiveRecordingDialog';
+import { resolveEventLink, type EventLink } from '@/lib/liveEventLink';
 
 interface ModuleUnlock {
   date: string;
@@ -98,6 +99,53 @@ function getFirstDayOfMonth(year: number, month: number): number {
   // 0=Sun..6=Sat → convert to Mon-first (0=Mon..6=Sun)
   const d = new Date(year, month, 1).getDay();
   return (d + 6) % 7;
+}
+
+function EventLinkRow({ event, link, onOpenRecording }: {
+  event: LiveEvent;
+  link: EventLink;
+  onOpenRecording: (event: LiveEvent) => void;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const d = new Date(event.date + 'T12:00:00');
+  const isLive = link.kind === 'live';
+  const content = (
+    <>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)' }}>{d.toLocaleDateString('ro-RO', { month: 'short' })}</div>
+        <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--fg)', lineHeight: 1.1 }}>{d.getDate()}</div>
+      </div>
+      <div style={{ alignSelf: 'stretch', borderRadius: 2, background: isLive ? 'var(--ok)' : 'var(--gold)' }} />
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg)' }}>{event.title}</div>
+        <div style={{ fontSize: 11, color: 'var(--fg-3)', marginTop: 2 }}>{[event.time, event.duration].filter(Boolean).join(' · ')}</div>
+      </div>
+      <span className="col-start-3 inline-flex items-center gap-1 text-xs font-semibold text-gold sm:col-start-auto">
+        {isLive ? <ExternalLink size={13} /> : <PlayCircle size={13} />}
+        {isLive ? 'Deschide linkul pentru Live' : 'Deschide înregistrarea'}
+      </span>
+    </>
+  );
+  const rowProps = {
+    className: 'grid h-auto w-full grid-cols-[40px_3px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 whitespace-normal rounded-md border-b border-border px-2 py-2 text-left sm:grid-cols-[40px_3px_minmax(0,1fr)_auto]',
+    style: {
+      background: hovered ? 'var(--bg-3)' : 'transparent',
+      color: 'var(--fg)',
+      font: 'inherit',
+      textDecoration: 'none',
+      transition: 'background 0.15s',
+    },
+    onMouseEnter: () => setHovered(true),
+    onMouseLeave: () => setHovered(false),
+    onFocus: () => setHovered(true),
+    onBlur: () => setHovered(false),
+  };
+
+  return isLive ? (
+    <a {...rowProps} href={link.url} target="_blank" rel="noopener noreferrer">{content}</a>
+  ) : (
+    <button {...rowProps} type="button" onClick={() => onOpenRecording(event)}>{content}</button>
+  );
 }
 
 export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => {
@@ -217,7 +265,7 @@ export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => 
 
             const chips: { label: string; color: string; bg: string }[] = [
               ...evList.map(e => ({
-                label: `${e.time || ''} ${e.type === 'zoom' ? 'Live Zoom' : 'Workshop'}`.trim(),
+                label: `${e.time || ''} ${e.title}`.trim(),
                 color: e.type === 'zoom' ? 'var(--ok)' : 'var(--gold)',
                 bg: e.type === 'zoom' ? 'color-mix(in srgb, var(--ok) 14%, transparent)' : 'var(--gold-dim)',
               })),
@@ -286,7 +334,7 @@ export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => 
       {/* Legend */}
       <div style={{ display: 'flex', gap: 16, padding: '0 20px 14px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--fg-3)' }}>
-          <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--ok)' }} /> Live pe Zoom cu grupul
+          <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--ok)' }} /> Live de grup
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--fg-3)' }}>
           <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--gold)' }} /> Workshop practic
@@ -296,33 +344,37 @@ export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => 
         </div>
       </div>
 
-      {/* Înregistrările întâlnirilor trecute, cele mai noi primele */}
+      {/* Linkurile viitoare deschid întâlnirea; doar video-urile trecute ajung în player. */}
       {(() => {
-        const recs = events.filter(e => e.recordingUrl).sort((a, b) => b.date.localeCompare(a.date));
-        if (recs.length === 0) return null;
+        const linkedEvents = events.flatMap(event => {
+          const link = resolveEventLink(event, todayStr);
+          return link ? [{ event, link }] : [];
+        });
+        const liveLinks = linkedEvents
+          .filter(({ event, link }) => link.kind === 'live' && event.date >= todayStr)
+          .sort((a, b) => a.event.date.localeCompare(b.event.date));
+        const recs = linkedEvents
+          .filter(({ link }) => link.kind === 'recording')
+          .sort((a, b) => b.event.date.localeCompare(a.event.date));
+        if (liveLinks.length === 0 && recs.length === 0) return null;
         return (
           <div style={{ margin: '0 16px 16px', borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-            <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--fg-3)', marginBottom: 8 }}>Înregistrări live</div>
-            {recs.map(r => {
-              const d = new Date(r.date + 'T12:00:00');
-              return (
-                <Button key={'rec-' + r.id} variant="ghost" onClick={() => setSelectedRecording(r)}
-                  className="grid h-auto w-full grid-cols-[40px_3px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 whitespace-normal rounded-none border-b border-border px-1 py-2 text-left sm:grid-cols-[40px_3px_minmax(0,1fr)_auto]">
-                  <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)' }}>{d.toLocaleDateString('ro-RO', { month: 'short' })}</div>
-                    <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--fg)', lineHeight: 1.1 }}>{d.getDate()}</div>
-                  </div>
-                  <div style={{ alignSelf: 'stretch', borderRadius: 2, background: 'var(--gold)' }} />
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg)' }}>{r.title}</div>
-                    <div style={{ fontSize: 11, color: 'var(--fg-3)', marginTop: 2 }}>{[r.time, r.duration].filter(Boolean).join(' · ')}</div>
-                  </div>
-                  <span className="col-start-3 inline-flex items-center gap-1 text-xs font-semibold text-gold sm:col-start-auto">
-                    <PlayCircle size={13} /> Deschide înregistrarea
-                  </span>
-                </Button>
-              );
-            })}
+            {liveLinks.length > 0 && (
+              <div style={{ marginBottom: recs.length > 0 ? 16 : 0 }}>
+                <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--fg-3)', marginBottom: 8 }}>Linkuri pentru Live</div>
+                {liveLinks.map(({ event, link }) => (
+                  <EventLinkRow key={`live-${event.id}`} event={event} link={link} onOpenRecording={setSelectedRecording} />
+                ))}
+              </div>
+            )}
+            {recs.length > 0 && (
+              <div>
+                <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--fg-3)', marginBottom: 8 }}>Înregistrări live</div>
+                {recs.map(({ event, link }) => (
+                  <EventLinkRow key={`rec-${event.id}`} event={event} link={link} onOpenRecording={setSelectedRecording} />
+                ))}
+              </div>
+            )}
           </div>
         );
       })()}
@@ -330,7 +382,13 @@ export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => 
       {/* Următoarele evenimente — listă în stil Apple, ca elevul să vadă ce e fiecare punct */}
       {(() => {
         const upcoming = [
-          ...events.filter(e => e.date >= todayStr).map(e => ({ key: e.id, date: e.date, title: e.title, sub: `${e.time || ''}${e.duration ? ' · ' + e.duration : ''} · ${e.type === 'zoom' ? 'Întâlnire live pe Zoom cu grupul' : 'Workshop practic'}`, color: e.type === 'zoom' ? 'var(--ok)' : 'var(--gold)' })),
+          ...events.filter(e => e.date >= todayStr).map(e => ({
+            key: e.id,
+            date: e.date,
+            title: e.title,
+            sub: [`${e.time || ''}${e.duration ? ' · ' + e.duration : ''}`, e.description].filter(Boolean).join(' · '),
+            color: e.type === 'zoom' ? 'var(--ok)' : 'var(--gold)',
+          })),
           ...moduleUnlocks.filter(u => u.date >= todayStr).map(u => ({ key: 'u-' + u.moduleId, date: u.date, title: u.title, sub: 'Se deschide un modul nou cu lecții și exerciții', color: 'var(--accent)' })),
         ].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
         if (upcoming.length === 0) return null;
@@ -402,11 +460,21 @@ export const Calendar: React.FC<CalendarProps> = ({ events, moduleUnlocks }) => 
                 </div>
               )}
               <div style={{ display: 'flex', gap: 8, paddingLeft: 16, flexWrap: 'wrap' }}>
-                {ev.recordingUrl && (
-                  <Button variant="secondary" size="sm" onClick={() => setSelectedRecording(ev)} className="border border-border-hi text-gold">
-                    <PlayCircle size={12} /> Deschide înregistrarea
-                  </Button>
-                )}
+                {ev.recordingUrl && (() => {
+                  const link = resolveEventLink(ev, todayStr);
+                  if (!link) return null;
+                  return link.kind === 'live' ? (
+                    <Button asChild variant="secondary" size="sm" className="border border-border-hi text-gold">
+                      <a href={link.url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink size={12} /> Deschide linkul pentru Live
+                      </a>
+                    </Button>
+                  ) : (
+                    <Button variant="secondary" size="sm" onClick={() => setSelectedRecording(ev)} className="border border-border-hi text-gold">
+                      <PlayCircle size={12} /> Deschide înregistrarea
+                    </Button>
+                  );
+                })()}
                 <a
                   href={toGCalUrl(ev)}
                   target="_blank"

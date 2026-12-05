@@ -106,7 +106,7 @@ export const AdminFlows: React.FC = () => {
     const { error: err } = await supabase.from('flow_events').insert({
       flow_id: flowId,
       type: 'zoom',
-      title: 'Zoom de grup',
+      title: 'Live de grup',
       event_date: new Date().toISOString().slice(0, 10),
       event_time: '19:00',
       duration: '90 min',
@@ -245,12 +245,12 @@ export const AdminFlows: React.FC = () => {
                     <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
                       {evts.map(e => (
                         <div key={e.id} className="aa-stack-sm" style={{ display: 'grid', gridTemplateColumns: '100px minmax(140px,1.6fr) 120px 80px 80px minmax(140px,1.2fr) auto auto', gap: 8, alignItems: 'end' }}>
-                          <SelectField label="Tip" value={e.type} options={[['zoom', 'Zoom'], ['workshop', 'Workshop']]} onChange={v => setEvents(p => ({ ...p, [c.id]: p[c.id].map(x => x.id === e.id ? { ...x, type: v } : x) }))} />
+                          <SelectField label="Tip" value={e.type} options={[['zoom', 'Google Meet'], ['workshop', 'Workshop']]} onChange={v => setEvents(p => ({ ...p, [c.id]: p[c.id].map(x => x.id === e.id ? { ...x, type: v } : x) }))} />
                           <Field label="Titlu" value={e.title} onChange={v => setEvents(p => ({ ...p, [c.id]: p[c.id].map(x => x.id === e.id ? { ...x, title: v } : x) }))} />
                           <Field label="Data" type="date" value={e.event_date} onChange={v => setEvents(p => ({ ...p, [c.id]: p[c.id].map(x => x.id === e.id ? { ...x, event_date: v } : x) }))} />
                           <Field label="Ora" value={e.event_time || ''} onChange={v => setEvents(p => ({ ...p, [c.id]: p[c.id].map(x => x.id === e.id ? { ...x, event_time: v } : x) }))} />
                           <Field label="Durată" value={e.duration || ''} onChange={v => setEvents(p => ({ ...p, [c.id]: p[c.id].map(x => x.id === e.id ? { ...x, duration: v } : x) }))} />
-                          <Field label="Înregistrare (link)" value={e.recording_url || ''} placeholder="https://…" onChange={v => setEvents(p => ({ ...p, [c.id]: p[c.id].map(x => x.id === e.id ? { ...x, recording_url: v } : x) }))} />
+                          <Field label="Link Live sau înregistrare" value={e.recording_url || ''} placeholder="https://…" onChange={v => setEvents(p => ({ ...p, [c.id]: p[c.id].map(x => x.id === e.id ? { ...x, recording_url: v } : x) }))} />
                           <button onClick={() => saveEvent(e)} title="Salvează" style={iconBtn('var(--accent)')}><Save size={13} /></button>
                           <button onClick={() => deleteEvent(e.id)} title="Șterge" style={iconBtn('var(--error)')}><Trash2 size={13} /></button>
                         </div>
