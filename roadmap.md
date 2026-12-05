@@ -70,6 +70,6 @@
 
 # Module completion progression
 
-- [ ] Preserve modules already open for existing enrollments, require completed lessons and required exercise fields for the next module, exempt admins, and exclude the partnership/team-feedback exercises.
-- [ ] Show optional labels and concrete missing-work messages; block direct lessons and next-module navigation.
-- [ ] Run focused regression tests and verify the student/admin flows in the browser.
+- [x] Preserve modules already open for existing enrollments, require completed lessons and required exercise fields for the next module, exempt admins, and exclude the partnership/team-feedback exercises.
+- [x] Show optional labels and concrete missing-work messages; block direct lessons and next-module navigation.
+- [x] All 49 platform tests pass and the preview build is OK; signed-in browser verified both optional labels and the admin exception without runtime errors. A separate new-student browser session was not run because test-user creation was declined; new-student, grandfathering, optional-exercise and field-validation scenarios are covered by regression tests.

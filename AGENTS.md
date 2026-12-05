@@ -15,3 +15,4 @@
 - ClickUp inactivity tags are recomputed by a daily scheduled callback plus an admin button, and cleared on the student's next exercise save, because inactive students emit no events.
 - Reuse CuratorUpgrade and its browser-safe contact configuration for the locked START investment module card and direct page; the contact dialog must not grant access or change existing module gates.
 - Open Calendar recordings through LiveRecordingDialog and resolve HTTPS provider URLs in liveRecording; allowlisted video providers embed while restricted or unknown providers remain external, so blocked frames never replace the recording action.
+- Compose schedule-based module availability with the activation-grandfathered completion gate in `src/lib/moduleProgression.ts`; share template-aware answer validation through `src/lib/exerciseCompletion.ts` so dashboard cards, direct routes and next-module navigation enforce the same state without changing saved content IDs.

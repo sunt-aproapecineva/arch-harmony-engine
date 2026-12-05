@@ -293,12 +293,9 @@ export function useProgress(explicitCourseId?: string) {
 
 
   /**
-   * Un modul e blocat până la data lui de deschidere, calculată față de data de start
-   * a FLUXULUI elevului (`starts_on + unlockWeek * 7`). Pentru elevii fără flux
-   * asignat se cade pe data absolută din cod — comportamentul de dinainte de fluxuri.
-   *
-   * Fără calculul relativ, orice flux nou primea tot practicumul deblocat din prima
-   * zi, pentru că datele scrise în cod erau deja trecute.
+   * Accesul combină calendarul fluxului cu regula de progresie. Modulele deschise
+   * la activare rămân disponibile pentru înscrierile existente; pentru celelalte,
+   * fiecare modul nou cere lecțiile și exercițiile obligatorii anterioare complete.
    */
   const getModuleAccess = useCallback(
     (moduleIndex: number) => getModuleAccessState({
