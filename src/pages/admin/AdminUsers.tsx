@@ -404,140 +404,6 @@ export const AdminUsers: React.FC = () => {
         ))}
       </div>
 
-      {/* ── Lista de acces ─────────────────────────────────────────────────── */}
-      <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, padding: '20px 24px', marginBottom: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg)', marginBottom: 2 }}>Lista de acces ({filteredWhitelist.length})</div>
-            <div style={{ fontSize: 12, color: 'var(--fg-3)' }}>Emailuri preautorizate să-și facă cont. Fiecare rând e o pereche email · program.</div>
-          </div>
-          <button onClick={() => setShowAddForm(f => !f)} className="aa-tap"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: showAddForm ? 'rgba(255,255,255,0.05)' : 'var(--accent)', color: showAddForm ? 'var(--fg-3)' : '#0D0907', border: showAddForm ? '1px solid var(--border)' : 'none', borderRadius: 8, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>
-            {showAddForm ? <><X size={13} /> Anulează</> : <><Plus size={13} /> Adaugă</>}
-          </button>
-        </div>
-
-        <AnimatePresence>
-          {showAddForm && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} style={{ overflow: 'hidden' }}>
-              <div style={{ borderTop: '1px solid var(--border)', marginTop: 16, paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-                {addError && (
-                  <div style={{ padding: '8px 12px', background: 'var(--error-dim)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: 8, fontSize: 12, color: 'var(--error)' }}>{addError}</div>
-                )}
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  <input type="email" value={newEmail} onChange={e => { setNewEmail(e.target.value); if (addError) setAddError(''); }}
-                    placeholder="email@exemplu.ro" onKeyDown={e => e.key === 'Enter' && handleAddWhitelist()}
-                    style={{ flex: '1 1 220px', minHeight: 40, padding: '9px 12px', background: 'var(--bg-3)', border: `1px solid ${addError ? 'rgba(248,113,113,0.5)' : 'var(--border)'}`, borderRadius: 8, color: 'var(--fg)', fontSize: 13 }} />
-                  <button onClick={handleAddWhitelist} className="aa-tap"
-                    style={{ padding: '9px 18px', background: 'var(--accent)', color: '#0D0907', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>
-                    <Plus size={14} style={{ display: 'inline', marginRight: 4 }} />Adaugă
-                  </button>
-                </div>
-
-                {/* Program mai întâi: el decide ce trepte există. */}
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span style={formLabel}>Program</span>
-                  {courses.map(c => {
-                    const active = newCourse === c.id;
-                    const a = COURSE_ACCENT[c.accent];
-                    return (
-                      <button key={c.id} onClick={() => setNewCourse(c.id)} aria-pressed={active} className="aa-tap"
-                        style={{ padding: '6px 13px', borderRadius: 8, fontSize: 12, cursor: 'pointer', fontWeight: active ? 700 : 400, background: active ? a.dim : 'transparent', border: `1px solid ${active ? 'var(--border-hi)' : 'var(--border)'}`, color: active ? a.fg : 'var(--fg-3)' }}>
-                        {c.shortTitle}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span style={formLabel}>Treaptă</span>
-                  {courseTiers(newCourse).map(opt => {
-                    const tc = tierStyle(newCourse, opt.id);
-                    const active = newTariff === opt.id;
-                    return (
-                      <button key={opt.id} onClick={() => setNewTariff(opt.id)} aria-pressed={active} className="aa-tap"
-                        style={{ padding: '6px 13px', borderRadius: 8, fontSize: 12, cursor: 'pointer', fontWeight: active ? 700 : 400, background: active ? tc.bg : 'transparent', border: `1px solid ${active ? tc.border : 'var(--border)'}`, color: active ? tc.color : 'var(--fg-3)' }}>
-                        {opt.label}{opt.price ? ` · ${opt.price}` : ''}
-                      </button>
-                    );
-                  })}
-                </div>
-                {/* Fluxul ales aici bate alegerea automată de la crearea contului:
-                    un întârziat de la Flux 1 nu mai aterizează în Flux 2 doar
-                    pentru că e cel mai recent pornit. */}
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span style={formLabel}>Flux</span>
-                  {[{ id: '', name: 'Automat (cel mai recent)' }, ...flowsOf(newCourse)].map(f => {
-                    const active = (newFlow || '') === f.id;
-                    return (
-                      <button key={f.id || 'auto'} onClick={() => setNewFlow(f.id || null)} aria-pressed={active} className="aa-tap"
-                        style={{ padding: '6px 13px', borderRadius: 8, fontSize: 12, cursor: 'pointer', fontWeight: active ? 700 : 400, background: active ? 'var(--accent-dim)' : 'transparent', border: `1px solid ${active ? 'var(--border-hi)' : 'var(--border)'}`, color: active ? 'var(--fg)' : 'var(--fg-3)' }}>
-                        {f.name}
-                      </button>
-                    );
-                  })}
-                </div>
-
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {inviteMsg && (
-          <div style={{ marginTop: 12, padding: '9px 12px', background: 'var(--gold-dim)', border: '1px solid var(--border-hi)', borderRadius: 8, fontSize: 12.5, color: 'var(--fg)' }}>
-            {inviteMsg}
-          </div>
-        )}
-        {filteredWhitelist.length === 0 ? (
-
-          <div style={{ marginTop: 14, padding: '18px', textAlign: 'center', fontSize: 12.5, color: 'var(--fg-3)', border: '1px dashed var(--border)', borderRadius: 10 }}>
-            {whitelist.length === 0 ? 'Lista de acces e goală.' : 'Niciun email în lista de acces nu corespunde filtrului.'}
-          </div>
-        ) : (
-          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {filteredWhitelist.map(entry => {
-              const tc = tierStyle(entry.course_id, entry.tariff);
-              const c = getCourse(entry.course_id);
-              const ca = c ? COURSE_ACCENT[c.accent] : { fg: 'var(--fg-3)', dim: 'var(--bg-3)' };
-              const key = wlKey(entry);
-              return (
-                <div key={key} className="aa-row-medium" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)', borderRadius: 9, flexWrap: 'wrap' }}>
-                  {/* Programul, explicit pe fiecare rând: fără el „Singur" și „Student"
-                      ar sta unul lângă altul fără să se știe din ce listă de prețuri vin. */}
-                  <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '3px 9px', borderRadius: 99, background: ca.dim, color: ca.fg, border: '1px solid var(--border-hi)', flexShrink: 0 }}>
-                    {c?.shortTitle || entry.course_id}
-                  </span>
-                  <span style={{ fontSize: 13, color: 'var(--fg)', flex: '1 1 180px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.email}</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                    <select value={entry.tariff} onChange={e => handleChangeWhitelistTariff(entry, e.target.value as Tariff)}
-                      title={`Treapta la ${c?.shortTitle}`} aria-label={`Treapta pentru ${entry.email} la ${c?.shortTitle}`}
-                      style={{ fontSize: 10.5, fontWeight: 700, padding: '4px 9px', borderRadius: 99, background: tc.bg, color: tc.color, border: `1px solid ${tc.border}`, cursor: 'pointer', appearance: 'none' }}>
-                      {courseTiers(entry.course_id).map(opt => (
-                        <option key={opt.id} value={opt.id} style={{ background: '#0D0907', color: 'var(--fg)' }}>{opt.label}</option>
-                      ))}
-                    </select>
-                    <button onClick={() => handleCopyLink(entry.email)} title="Copiază link de înregistrare" className="aa-tap"
-                      style={{ padding: '4px 10px', borderRadius: 6, fontSize: 11, cursor: 'pointer', border: 'none', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, background: copiedLink === entry.email ? 'var(--ok-dim)' : 'rgba(196,240,228,0.08)', color: copiedLink === entry.email ? 'var(--ok)' : 'var(--accent)' }}>
-                      <Link2 size={11} />{copiedLink === entry.email ? 'Copiat!' : 'Link'}
-                    </button>
-                    <button onClick={() => handleSendInvite(entry)} disabled={inviteBusy === key}
-                      title="Trimite emailul de invitație, cu link direct de creare a contului" className="aa-tap"
-                      style={{ padding: '4px 10px', borderRadius: 6, fontSize: 11, cursor: inviteBusy === key ? 'wait' : 'pointer', border: 'none', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(201,169,110,0.10)', color: 'var(--gold)', opacity: inviteBusy === key ? 0.6 : 1 }}>
-                      {inviteBusy === key ? <RefreshCw size={11} className="animate-spin" /> : <Mail size={11} />}
-                      {inviteBusy === key ? 'Se trimite…' : 'Invitație'}
-                    </button>
-
-                    <button onClick={() => handleRemoveWhitelist(entry)} className="aa-tap"
-                      style={{ padding: '4px 10px', borderRadius: 6, fontSize: 11, cursor: 'pointer', border: 'none', fontWeight: 600, background: confirmRemove === key ? 'var(--error)' : 'rgba(248,113,113,0.08)', color: confirmRemove === key ? '#fff' : 'var(--error)' }}>
-                      {confirmRemove === key ? 'Confirmă' : 'Elimină'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
       {/* ── Căutare ────────────────────────────────────────────────────────── */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 12, flexWrap: 'wrap', alignItems: 'center' }}>
         <div style={{ position: 'relative', flex: 1, minWidth: 200, maxWidth: 340 }}>
@@ -738,6 +604,140 @@ export const AdminUsers: React.FC = () => {
           })
         )}
        </div>
+      </div>
+
+      {/* ── Lista de acces ─────────────────────────────────────────────────── */}
+      <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, padding: '20px 24px', marginTop: 24 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg)', marginBottom: 2 }}>Lista de acces ({filteredWhitelist.length})</div>
+            <div style={{ fontSize: 12, color: 'var(--fg-3)' }}>Emailuri preautorizate să-și facă cont. Fiecare rând e o pereche email · program.</div>
+          </div>
+          <button onClick={() => setShowAddForm(f => !f)} className="aa-tap"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: showAddForm ? 'rgba(255,255,255,0.05)' : 'var(--accent)', color: showAddForm ? 'var(--fg-3)' : '#0D0907', border: showAddForm ? '1px solid var(--border)' : 'none', borderRadius: 8, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>
+            {showAddForm ? <><X size={13} /> Anulează</> : <><Plus size={13} /> Adaugă</>}
+          </button>
+        </div>
+
+        <AnimatePresence>
+          {showAddForm && (
+            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} style={{ overflow: 'hidden' }}>
+              <div style={{ borderTop: '1px solid var(--border)', marginTop: 16, paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {addError && (
+                  <div style={{ padding: '8px 12px', background: 'var(--error-dim)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: 8, fontSize: 12, color: 'var(--error)' }}>{addError}</div>
+                )}
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <input type="email" value={newEmail} onChange={e => { setNewEmail(e.target.value); if (addError) setAddError(''); }}
+                    placeholder="email@exemplu.ro" onKeyDown={e => e.key === 'Enter' && handleAddWhitelist()}
+                    style={{ flex: '1 1 220px', minHeight: 40, padding: '9px 12px', background: 'var(--bg-3)', border: `1px solid ${addError ? 'rgba(248,113,113,0.5)' : 'var(--border)'}`, borderRadius: 8, color: 'var(--fg)', fontSize: 13 }} />
+                  <button onClick={handleAddWhitelist} className="aa-tap"
+                    style={{ padding: '9px 18px', background: 'var(--accent)', color: '#0D0907', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>
+                    <Plus size={14} style={{ display: 'inline', marginRight: 4 }} />Adaugă
+                  </button>
+                </div>
+
+                {/* Program mai întâi: el decide ce trepte există. */}
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span style={formLabel}>Program</span>
+                  {courses.map(c => {
+                    const active = newCourse === c.id;
+                    const a = COURSE_ACCENT[c.accent];
+                    return (
+                      <button key={c.id} onClick={() => setNewCourse(c.id)} aria-pressed={active} className="aa-tap"
+                        style={{ padding: '6px 13px', borderRadius: 8, fontSize: 12, cursor: 'pointer', fontWeight: active ? 700 : 400, background: active ? a.dim : 'transparent', border: `1px solid ${active ? 'var(--border-hi)' : 'var(--border)'}`, color: active ? a.fg : 'var(--fg-3)' }}>
+                        {c.shortTitle}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span style={formLabel}>Treaptă</span>
+                  {courseTiers(newCourse).map(opt => {
+                    const tc = tierStyle(newCourse, opt.id);
+                    const active = newTariff === opt.id;
+                    return (
+                      <button key={opt.id} onClick={() => setNewTariff(opt.id)} aria-pressed={active} className="aa-tap"
+                        style={{ padding: '6px 13px', borderRadius: 8, fontSize: 12, cursor: 'pointer', fontWeight: active ? 700 : 400, background: active ? tc.bg : 'transparent', border: `1px solid ${active ? tc.border : 'var(--border)'}`, color: active ? tc.color : 'var(--fg-3)' }}>
+                        {opt.label}{opt.price ? ` · ${opt.price}` : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+                {/* Fluxul ales aici bate alegerea automată de la crearea contului:
+                    un întârziat de la Flux 1 nu mai aterizează în Flux 2 doar
+                    pentru că e cel mai recent pornit. */}
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span style={formLabel}>Flux</span>
+                  {[{ id: '', name: 'Automat (cel mai recent)' }, ...flowsOf(newCourse)].map(f => {
+                    const active = (newFlow || '') === f.id;
+                    return (
+                      <button key={f.id || 'auto'} onClick={() => setNewFlow(f.id || null)} aria-pressed={active} className="aa-tap"
+                        style={{ padding: '6px 13px', borderRadius: 8, fontSize: 12, cursor: 'pointer', fontWeight: active ? 700 : 400, background: active ? 'var(--accent-dim)' : 'transparent', border: `1px solid ${active ? 'var(--border-hi)' : 'var(--border)'}`, color: active ? 'var(--fg)' : 'var(--fg-3)' }}>
+                        {f.name}
+                      </button>
+                    );
+                  })}
+                </div>
+
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {inviteMsg && (
+          <div style={{ marginTop: 12, padding: '9px 12px', background: 'var(--gold-dim)', border: '1px solid var(--border-hi)', borderRadius: 8, fontSize: 12.5, color: 'var(--fg)' }}>
+            {inviteMsg}
+          </div>
+        )}
+        {filteredWhitelist.length === 0 ? (
+
+          <div style={{ marginTop: 14, padding: '18px', textAlign: 'center', fontSize: 12.5, color: 'var(--fg-3)', border: '1px dashed var(--border)', borderRadius: 10 }}>
+            {whitelist.length === 0 ? 'Lista de acces e goală.' : 'Niciun email în lista de acces nu corespunde filtrului.'}
+          </div>
+        ) : (
+          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {filteredWhitelist.map(entry => {
+              const tc = tierStyle(entry.course_id, entry.tariff);
+              const c = getCourse(entry.course_id);
+              const ca = c ? COURSE_ACCENT[c.accent] : { fg: 'var(--fg-3)', dim: 'var(--bg-3)' };
+              const key = wlKey(entry);
+              return (
+                <div key={key} className="aa-row-medium" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)', borderRadius: 9, flexWrap: 'wrap' }}>
+                  {/* Programul, explicit pe fiecare rând: fără el „Singur" și „Student"
+                      ar sta unul lângă altul fără să se știe din ce listă de prețuri vin. */}
+                  <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '3px 9px', borderRadius: 99, background: ca.dim, color: ca.fg, border: '1px solid var(--border-hi)', flexShrink: 0 }}>
+                    {c?.shortTitle || entry.course_id}
+                  </span>
+                  <span style={{ fontSize: 13, color: 'var(--fg)', flex: '1 1 180px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.email}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                    <select value={entry.tariff} onChange={e => handleChangeWhitelistTariff(entry, e.target.value as Tariff)}
+                      title={`Treapta la ${c?.shortTitle}`} aria-label={`Treapta pentru ${entry.email} la ${c?.shortTitle}`}
+                      style={{ fontSize: 10.5, fontWeight: 700, padding: '4px 9px', borderRadius: 99, background: tc.bg, color: tc.color, border: `1px solid ${tc.border}`, cursor: 'pointer', appearance: 'none' }}>
+                      {courseTiers(entry.course_id).map(opt => (
+                        <option key={opt.id} value={opt.id} style={{ background: '#0D0907', color: 'var(--fg)' }}>{opt.label}</option>
+                      ))}
+                    </select>
+                    <button onClick={() => handleCopyLink(entry.email)} title="Copiază link de înregistrare" className="aa-tap"
+                      style={{ padding: '4px 10px', borderRadius: 6, fontSize: 11, cursor: 'pointer', border: 'none', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, background: copiedLink === entry.email ? 'var(--ok-dim)' : 'rgba(196,240,228,0.08)', color: copiedLink === entry.email ? 'var(--ok)' : 'var(--accent)' }}>
+                      <Link2 size={11} />{copiedLink === entry.email ? 'Copiat!' : 'Link'}
+                    </button>
+                    <button onClick={() => handleSendInvite(entry)} disabled={inviteBusy === key}
+                      title="Trimite emailul de invitație, cu link direct de creare a contului" className="aa-tap"
+                      style={{ padding: '4px 10px', borderRadius: 6, fontSize: 11, cursor: inviteBusy === key ? 'wait' : 'pointer', border: 'none', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(201,169,110,0.10)', color: 'var(--gold)', opacity: inviteBusy === key ? 0.6 : 1 }}>
+                      {inviteBusy === key ? <RefreshCw size={11} className="animate-spin" /> : <Mail size={11} />}
+                      {inviteBusy === key ? 'Se trimite…' : 'Invitație'}
+                    </button>
+
+                    <button onClick={() => handleRemoveWhitelist(entry)} className="aa-tap"
+                      style={{ padding: '4px 10px', borderRadius: 6, fontSize: 11, cursor: 'pointer', border: 'none', fontWeight: 600, background: confirmRemove === key ? 'var(--error)' : 'rgba(248,113,113,0.08)', color: confirmRemove === key ? '#fff' : 'var(--error)' }}>
+                      {confirmRemove === key ? 'Confirmă' : 'Elimină'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
