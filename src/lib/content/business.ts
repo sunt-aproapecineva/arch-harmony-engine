@@ -1029,7 +1029,7 @@ export const BUSINESS_MODULES: Module[] = [
 export const BUSINESS_LIVE_EVENTS: LiveEvent[] = [
   {
     id: "ev-1",
-    type: "Live",
+    type: "zoom",
     title: "Live de Grup #1 · Victor Morar",
     date: "2026-05-21",
     time: "19:00",
@@ -1048,7 +1048,7 @@ export const BUSINESS_LIVE_EVENTS: LiveEvent[] = [
   },
   {
     id: "ev-3",
-    type: "Live",
+    type: "zoom",
     title: "Live de Grup #2 · Victor Morar",
     date: "2026-06-04",
     time: "19:00",
@@ -1067,7 +1067,7 @@ export const BUSINESS_LIVE_EVENTS: LiveEvent[] = [
   },
   {
     id: "ev-5",
-    type: "Live",
+    type: "zoom",
     title: "Live de Grup #3 · Victor Morar",
     date: "2026-06-18",
     time: "19:00",
@@ -1086,7 +1086,7 @@ export const BUSINESS_LIVE_EVENTS: LiveEvent[] = [
   },
   {
     id: "ev-7",
-    type: "Live",
+    type: "zoom",
     title: "Live de Grup #4 · Victor Morar",
     date: "2026-07-02",
     time: "19:00",

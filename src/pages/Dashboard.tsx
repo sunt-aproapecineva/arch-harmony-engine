@@ -510,12 +510,12 @@ export const Dashboard: React.FC = () => {
                       textTransform: "uppercase",
                       padding: "3px 10px",
                       borderRadius: 99,
-                      color: nextEvent.type === "live" ? "var(--ok)" : "var(--gold)",
-                      background: nextEvent.type === "live" ? "rgba(74,222,128,0.1)" : "rgba(201,169,110,0.1)",
-                      border: `1px solid ${nextEvent.type === "live" ? "rgba(74,222,128,0.25)" : "rgba(201,169,110,0.25)"}`,
+                      color: nextEvent.type === "zoom" ? "var(--ok)" : "var(--gold)",
+                      background: nextEvent.type === "zoom" ? "rgba(74,222,128,0.1)" : "rgba(201,169,110,0.1)",
+                      border: `1px solid ${nextEvent.type === "zoom" ? "rgba(74,222,128,0.25)" : "rgba(201,169,110,0.25)"}`,
                     }}
                   >
-                    {nextEvent.type === "live" ? (
+                    {nextEvent.type === "zoom" ? (
                       <>
                         <Video size={9} /> Live de grup
                       </>
@@ -593,7 +593,7 @@ export const Dashboard: React.FC = () => {
                             height: 6,
                             borderRadius: "50%",
                             flexShrink: 0,
-                            background: ev.type === "live" ? "var(--ok)" : "var(--gold)",
+                            background: ev.type === "zoom" ? "var(--ok)" : "var(--gold)",
                           }}
                         />
                         <div
