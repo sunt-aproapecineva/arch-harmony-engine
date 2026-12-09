@@ -43,6 +43,13 @@
       "when": 1796204419768,
       "tag": "0005_flow_events_recording_url",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796819759235,
+      "tag": "0006_scope_lessons_to_enrolled",
+      "breakpoints": true
     }
   ]
 }
