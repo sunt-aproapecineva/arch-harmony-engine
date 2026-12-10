@@ -364,7 +364,7 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
     type: "form-fields",
     title: "Realitatea pieței — soluția actuală și observația de teren",
     instructions:
-      "Legat de Lecțiile 1.4 și 1.5. Minimum 3 segmente. Partea A: cu ce concurezi în realitate. Partea B: ce ai văzut efectiv. Ține faptele separate de interpretare și adună dovezi din cel puțin două surse: teren, ce cumpără oamenii, ce spun public.",
+      "Legat de Lecțiile 1.4 și 1.5. Alege minimum 3 segmente din Exercițiul 1.3. Partea A: cu ce concurezi în realitate. Partea B: ce ai văzut efectiv din realitate. Ține faptele separate de interpretare și adună dovezi din cel puțin două surse: teren, ce cumpără oamenii, ce spun public.",
     fields: [
       {
         id: "info_a",
@@ -376,12 +376,12 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
         type: "dynamic-table",
         label: "Harta soluțiilor actuale (minimum 3 segmente)",
         columns: [
-          "Segment",
+          "Segmentul",
           "Simptomul vizibil",
-          "Problema din spate",
+          "Problema din spate care a dus aici",
           "Soluția actuală / alternativa reală",
           "Limita ei",
-          "De ce nu schimbă",
+          "De ce nu schimbă situația",
           "Rezultatul dorit",
         ],
         addLabel: "Adaugă un segment",
@@ -389,7 +389,7 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
       {
         id: "info_b",
         type: "info",
-        text: "Partea B — Observația. Un fapt e ceva ce ai putut vedea, număra sau cita. Restul e interpretare.",
+        text: "Partea B — Observația reală. Un fapt e ceva ce ai putut vedea, număra sau cita. Restul e interpretare.",
       },
       {
         id: "observatii",
