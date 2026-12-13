@@ -18,8 +18,23 @@ export interface FormField {
   placeholder?: string;
   text?: string;
   columns?: string[];
+  // Denumiri vechi ale coloanelor, pentru răspunsurile salvate înainte de redenumire.
+  columnAliases?: Record<string, string[]>;
   addLabel?: string;
   options?: string[];
+}
+
+/** Citește o celulă fără să piardă valorile salvate sub denumirea veche a coloanei. */
+export function readExerciseTableCell(
+  row: Record<string, unknown>,
+  column: string,
+  columnAliases?: Record<string, string[]>,
+): unknown {
+  if (Object.prototype.hasOwnProperty.call(row, column)) return row[column];
+  for (const alias of columnAliases?.[column] ?? []) {
+    if (Object.prototype.hasOwnProperty.call(row, alias)) return row[alias];
+  }
+  return undefined;
 }
 
 export interface MCQOption {

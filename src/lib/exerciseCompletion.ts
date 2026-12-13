@@ -1,4 +1,4 @@
-import { getExerciseTemplate, type ExerciseTemplate, type FormField } from './exerciseData';
+import { getExerciseTemplate, readExerciseTableCell, type ExerciseTemplate, type FormField } from './exerciseData';
 
 const text = (value: unknown): string => {
   if (typeof value === 'string') return value.trim();
@@ -18,12 +18,18 @@ function parseJson(value: unknown): unknown {
   try { return JSON.parse(value); } catch { return undefined; }
 }
 
-function rowsAreComplete(value: unknown, columns: string[]): boolean {
+function rowsAreComplete(
+  value: unknown,
+  columns: string[],
+  columnAliases?: Record<string, string[]>,
+): boolean {
   const parsed = parseJson(value);
   if (!Array.isArray(parsed)) return false;
   const rows = parsed.map(record);
-  const started = rows.filter(row => columns.some(column => answered(row[column])));
-  return started.length > 0 && started.every(row => columns.every(column => answered(row[column])));
+  const cell = (row: Record<string, any>, column: string) =>
+    readExerciseTableCell(row, column, columnAliases);
+  const started = rows.filter(row => columns.some(column => answered(cell(row, column))));
+  return started.length > 0 && started.every(row => columns.every(column => answered(cell(row, column))));
 }
 
 function fieldIsComplete(field: FormField, values: Record<string, any>): boolean {
@@ -33,7 +39,7 @@ function fieldIsComplete(field: FormField, values: Record<string, any>): boolean
     const selected = parseJson(value);
     return Array.isArray(selected) && selected.length > 0;
   }
-  if (field.type === 'dynamic-table') return rowsAreComplete(value, field.columns || []);
+  if (field.type === 'dynamic-table') return rowsAreComplete(value, field.columns || [], field.columnAliases);
   return true;
 }
 
@@ -77,7 +83,7 @@ export function isExerciseResponseComplete(exerciseId: string, response: unknown
 
     case 'dynamic-table': {
       const table = template.fields?.find(field => field.type === 'dynamic-table');
-      return !!table && rowsAreComplete(response, table.columns || []);
+      return !!table && rowsAreComplete(response, table.columns || [], table.columnAliases);
     }
 
     case 'checklist':

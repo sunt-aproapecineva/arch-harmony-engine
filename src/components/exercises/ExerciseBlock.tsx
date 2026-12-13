@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, Plus, Trash2, ChevronRight, ChevronDown, CheckCircle2, Download, Loader2 } from 'lucide-react';
-import { getExerciseTemplate, ExerciseTemplate, QuizQuestionItem } from '../../lib/exerciseData';
+import { getExerciseTemplate, readExerciseTableCell, ExerciseTemplate, QuizQuestionItem } from '../../lib/exerciseData';
 import { useAuthContext } from '../../context/AuthContext';
 import { pushExerciseResponse, loadExerciseResponseWithMeta, subscribeExerciseSync } from '../../lib/exerciseSync';
 
@@ -262,7 +262,7 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
                             <td key={c} style={{ padding: '4px 4px', borderBottom: '1px solid var(--border)' }}>
                               <input
                                 type="text"
-                                value={row[c] || ''}
+                                value={String(readExerciseTableCell(row, c, field.columnAliases) ?? '')}
                                 onChange={e => commit(rows.map((r, ri) => ri === i ? { ...r, [c]: e.target.value } : r))}
                                 style={{
                                   width: '100%', minWidth: 110, padding: '7px 8px', fontSize: 12,

@@ -384,6 +384,11 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
           "De ce nu schimbă situația",
           "Rezultatul dorit",
         ],
+        columnAliases: {
+          "Segmentul": ["Segment"],
+          "Problema din spate care a dus aici": ["Problema din spate"],
+          "De ce nu schimbă situația": ["De ce nu schimbă"],
+        },
         addLabel: "Adaugă un segment",
       },
       {

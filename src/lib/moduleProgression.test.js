@@ -101,4 +101,38 @@ describe('exercise field completion', () => {
     expect(isExerciseResponseComplete('st-e-0-2', completeResponse)).toBe(false);
     expect(isExerciseResponseComplete('st-e-0-2', null)).toBe(false);
   });
+
+  test('Realitatea pieței accepts answers saved under the three old column names', () => {
+    const template = getExerciseTemplate('st-e-1-4');
+    const response = Object.fromEntries((template?.fields || [])
+      .filter(field => field.type !== 'info')
+      .map(field => [field.id, field.type === 'dynamic-table'
+        ? JSON.stringify([Object.fromEntries((field.columns || []).map(column => [column, 'Complet']))])
+        : 'Complet']));
+    const rows = JSON.parse(response.solutii);
+    rows[0].Segment = rows[0].Segmentul;
+    rows[0]['Problema din spate'] = rows[0]['Problema din spate care a dus aici'];
+    rows[0]['De ce nu schimbă'] = rows[0]['De ce nu schimbă situația'];
+    delete rows[0].Segmentul;
+    delete rows[0]['Problema din spate care a dus aici'];
+    delete rows[0]['De ce nu schimbă situația'];
+    response.solutii = JSON.stringify(rows);
+
+    expect(isExerciseResponseComplete('st-e-1-4', response)).toBe(true);
+  });
+
+  test('clearing a renamed cell does not resurrect its old value', () => {
+    const template = getExerciseTemplate('st-e-1-4');
+    const response = Object.fromEntries((template?.fields || [])
+      .filter(field => field.type !== 'info')
+      .map(field => [field.id, field.type === 'dynamic-table'
+        ? JSON.stringify([Object.fromEntries((field.columns || []).map(column => [column, 'Complet']))])
+        : 'Complet']));
+    const rows = JSON.parse(response.solutii);
+    rows[0].Segment = 'Răspunsul vechi';
+    rows[0].Segmentul = '';
+    response.solutii = JSON.stringify(rows);
+
+    expect(isExerciseResponseComplete('st-e-1-4', response)).toBe(false);
+  });
 });
