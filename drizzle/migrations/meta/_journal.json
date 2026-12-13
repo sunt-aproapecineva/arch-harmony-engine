@@ -50,6 +50,13 @@
       "when": 1796819759235,
       "tag": "0006_scope_lessons_to_enrolled",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797157067989,
+      "tag": "0007_scope_courses_to_enrolled",
+      "breakpoints": true
     }
   ]
 }
