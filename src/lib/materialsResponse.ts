@@ -1,5 +1,7 @@
 // Browser-safe presentation only: saved responses are never modified.
-type Field = { id?: string; label?: string; text?: string; title?: string; type?: string; columns?: string[] };
+import { readExerciseTableCell } from './exerciseData';
+
+type Field = { id?: string; label?: string; text?: string; title?: string; type?: string; columns?: string[]; columnAliases?: Record<string, string[]> };
 type Template = { fields?: Field[]; items?: Field[]; questions?: Field[]; situations?: Field[]; dmReflection?: Field[] };
 
 export function escapeMaterial(value: unknown): string {
@@ -49,12 +51,16 @@ export function renderMaterialResponse(raw: unknown, template?: Template, field?
       const filledRows = rowsAll.filter(row => Object.values(row).some(v => v != null && String(v).trim() !== ''));
       if (!filledRows.length) return empty;
       const savedKeys = [...new Set(filledRows.flatMap(row => Object.keys(row)))];
-      const columns = [...(field?.columns ?? []), ...savedKeys.filter(key => !field?.columns?.includes(key))];
+      const aliases = new Set(Object.values(field?.columnAliases ?? {}).flat());
+      const columns = [...(field?.columns ?? []), ...savedKeys.filter(key => !field?.columns?.includes(key) && !aliases.has(key))];
+      const cell = (row: Record<string, unknown>, key: string) => field?.columns?.includes(key)
+        ? readExerciseTableCell(row, key, field.columnAliases)
+        : row[key];
       if (!columns.length) return empty;
       // Wide worksheets become numbered records instead of cramped A4 columns.
-      if (columns.length > 4) return `<div class="mat-records">${filledRows.map((row, index) => `<div class="mat-record"><div class="mat-record-number">${index + 1}.</div>${columns.map(key => `<div class="mat-field"><div class="mat-field-label">${escapeMaterial(labelFor(template, key))}</div><div class="mat-field-value">${renderMaterialResponse(row[key], template)}</div></div>`).join('')}</div>`).join('')}</div>`;
+      if (columns.length > 4) return `<div class="mat-records">${filledRows.map((row, index) => `<div class="mat-record"><div class="mat-record-number">${index + 1}.</div>${columns.map(key => `<div class="mat-field"><div class="mat-field-label">${escapeMaterial(labelFor(template, key))}</div><div class="mat-field-value">${renderMaterialResponse(cell(row, key), template)}</div></div>`).join('')}</div>`).join('')}</div>`;
       const header = columns.map(key => `<th scope="col">${escapeMaterial(labelFor(template, key))}</th>`).join('');
-      const rows = filledRows.map(row => `<tr>${columns.map(key => `<td>${renderMaterialResponse(row[key], template)}</td>`).join('')}</tr>`).join('');
+      const rows = filledRows.map(row => `<tr>${columns.map(key => `<td>${renderMaterialResponse(cell(row, key), template)}</td>`).join('')}</tr>`).join('');
       return `<table class="mat-table"><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table>`;
     }
     return `<ul class="mat-list">${value.map(item => `<li>${renderMaterialResponse(item, template)}</li>`).join('')}</ul>`;

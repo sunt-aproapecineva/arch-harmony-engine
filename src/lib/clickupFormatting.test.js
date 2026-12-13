@@ -30,6 +30,19 @@ describe('ClickUp student content formatting', () => {
     expect(clickUpModuleStatus(mod, { 'st-e-7-1': response })).toBe('in progres');
   });
 
+  test('renamed worksheet columns keep their saved answers in ClickUp', () => {
+    const template = getExerciseTemplate('st-e-1-4');
+    const field = template?.fields?.find(item => item.id === 'solutii');
+    const row = Object.fromEntries((field?.columns || []).map(column => [column, 'Răspuns complet']));
+    const column = 'Dezavantajul soluției actuale (ce anume NU rezolvă bine sau unde eșuează)';
+    row['Limita ei'] = row[column];
+    delete row[column];
+
+    const rendered = renderResponseMarkdown({ solutii: [row] }, template);
+    expect(rendered).toContain('Răspuns complet');
+    expect(rendered).not.toContain('_Niciun răspuns salvat._');
+  });
+
   test('module status: lesson started → in progres, all exercises → spre aprobare, mentor statuses kept', () => {
     const mod = getCourseModules('start').find(m => exercisesForModule(m).length > 0 && m.lessons.length > 0);
     expect(clickUpModuleStatus(mod, {})).toBe('de facut');

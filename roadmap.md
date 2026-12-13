@@ -79,3 +79,8 @@
 - [x] Show administrator-entered event titles in calendar cells and remove generated Zoom labels; Admin uses „Google Meet”, „Live de grup” and „Link Live sau înregistrare”.
 - [x] Keep event-row text readable on hover with a subtle semantic background; signed-in browser confirmed dark `bg-3` and light foreground, with no runtime errors.
 - [x] Open future meeting links directly with „Deschide linkul pentru Live”; keep past recordings in the recording dialog. Verified at desktop and 825 px, including the day-detail action and the real Google Meet destination. All 54 tests and typecheck pass.
+
+# START module 1 exercise wording
+
+- [x] Clarified the agreed tables in exercises 1.1–1.5 and added product/service examples to exercise 1.2, leaving the observation sheet unchanged; signed-in browser checks passed for every table without runtime errors.
+- [x] Preserved answers saved under every former column label in forms, completion checks, exports and ClickUp sync; all 58 regression tests and typecheck pass.

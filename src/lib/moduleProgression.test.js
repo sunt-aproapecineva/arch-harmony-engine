@@ -102,23 +102,33 @@ describe('exercise field completion', () => {
     expect(isExerciseResponseComplete('st-e-0-2', null)).toBe(false);
   });
 
-  test('Realitatea pieței accepts answers saved under the three old column names', () => {
-    const template = getExerciseTemplate('st-e-1-4');
-    const response = Object.fromEntries((template?.fields || [])
-      .filter(field => field.type !== 'info')
-      .map(field => [field.id, field.type === 'dynamic-table'
-        ? JSON.stringify([Object.fromEntries((field.columns || []).map(column => [column, 'Complet']))])
-        : 'Complet']));
-    const rows = JSON.parse(response.solutii);
-    rows[0].Segment = rows[0].Segmentul;
-    rows[0]['Problema din spate'] = rows[0]['Problema din spate care a dus aici'];
-    rows[0]['De ce nu schimbă'] = rows[0]['De ce nu schimbă situația'];
-    delete rows[0].Segmentul;
-    delete rows[0]['Problema din spate care a dus aici'];
-    delete rows[0]['De ce nu schimbă situația'];
-    response.solutii = JSON.stringify(rows);
+  test('module 1 tables accept answers saved under every previous column name', () => {
+    const tables = [
+      ['st-e-1-1', 'probleme'],
+      ['st-e-1-2', 'directii'],
+      ['st-e-1-3', 'segmente'],
+      ['st-e-1-4', 'solutii'],
+      ['st-e-1-5', 'matrice'],
+    ];
 
-    expect(isExerciseResponseComplete('st-e-1-4', response)).toBe(true);
+    for (const [exerciseId, tableId] of tables) {
+      const template = getExerciseTemplate(exerciseId);
+      const response = Object.fromEntries((template?.fields || [])
+        .filter(field => field.type !== 'info')
+        .map(field => [field.id, field.type === 'dynamic-table'
+          ? JSON.stringify([Object.fromEntries((field.columns || []).map(column => [column, 'Complet']))])
+          : field.type === 'checkboxes' ? JSON.stringify(['Da']) : 'Complet']));
+      const table = template?.fields?.find(field => field.id === tableId);
+      const rows = JSON.parse(response[tableId]);
+      for (const [column, aliases] of Object.entries(table?.columnAliases || {})) {
+        const oldestAlias = aliases[aliases.length - 1];
+        rows[0][oldestAlias] = rows[0][column];
+        delete rows[0][column];
+      }
+      response[tableId] = JSON.stringify(rows);
+
+      expect(isExerciseResponseComplete(exerciseId, response)).toBe(true);
+    }
   });
 
   test('clearing a renamed cell does not resurrect its old value', () => {

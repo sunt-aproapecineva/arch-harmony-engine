@@ -1,5 +1,5 @@
 import { allCourseModules, getCourseModules } from './content';
-import { getExerciseTemplate, type ExerciseTemplate, type FormField } from './exerciseData';
+import { getExerciseTemplate, readExerciseTableCell, type ExerciseTemplate, type FormField } from './exerciseData';
 import { formatExerciseTitle } from './lessonNumbering';
 import type { Exercise, Module } from './types';
 
@@ -67,8 +67,11 @@ export function renderResponseMarkdown(raw: unknown, template?: ExerciseTemplate
   if (Array.isArray(value)) {
     if (value.every(isRecord)) {
       return value.filter(hasMeaningfulResponse).map((row, index) => {
-        const columns = [...(key ? fieldFor(template, key)?.columns ?? [] : []), ...Object.keys(row).filter(k => !(key ? fieldFor(template, key)?.columns ?? [] : []).includes(k))];
-        return `**Rândul ${index + 1}**\n${columns.map(column => `- **${labelFor(template, column)}:** ${renderResponseMarkdown(row[column], template, column).replace(/\n/g, ' ')}`).join('\n')}`;
+        const field = key ? fieldFor(template, key) : undefined;
+        const currentColumns = field?.columns ?? [];
+        const aliases = new Set(Object.values(field?.columnAliases ?? {}).flat());
+        const columns = [...currentColumns, ...Object.keys(row).filter(k => !currentColumns.includes(k) && !aliases.has(k))];
+        return `**Rândul ${index + 1}**\n${columns.map(column => `- **${labelFor(template, column)}:** ${renderResponseMarkdown(readExerciseTableCell(row, column, field?.columnAliases), template, column).replace(/\n/g, ' ')}`).join('\n')}`;
       }).join('\n\n');
     }
     return value.filter(hasMeaningfulResponse).map(item => `- ${renderResponseMarkdown(item, template).replace(/\n/g, ' ')}`).join('\n');
