@@ -12,7 +12,10 @@ const moduleZero = {
     { id: 'exercise-optional', title: 'Parteneriat', type: 'exercise', exercise_id: 'e-0-5', is_published: true },
   ],
 };
-const moduleOne = { id: 'mod-1', title: 'Următorul', etapa: 'Etapa 1', order_index: 1, unlockWeek: 1, lessons: [] };
+const moduleOne = {
+  id: 'mod-1', title: 'Următorul', etapa: 'Etapa 1', order_index: 1, unlockWeek: 1,
+  lessons: [{ id: 'video-1', title: 'Video 1', video_url: 'https://youtu.be/video1', is_published: true }],
+};
 const modules = [moduleZero, moduleOne];
 const completeResponse = { idea: 'Ideea mea', client: 'Clientul meu' };
 
@@ -34,11 +37,53 @@ const baseArgs = {
 };
 
 describe('module progression with grandfathering', () => {
-  test('an existing student keeps every module already open at activation', () => {
+  test('an existing student keeps only modules actually accessed before activation', () => {
+    const sevenModules = Array.from({ length: 7 }, (_, index) => ({
+      id: `mod-${index}`,
+      title: `Modulul ${index}`,
+      etapa: `Etapa ${index}`,
+      order_index: index,
+      unlockWeek: index,
+      lessons: [{ id: `video-${index}`, title: `Video ${index}`, video_url: 'https://youtu.be/video', is_published: true }],
+    }));
+    const existingStudent = {
+      ...baseArgs,
+      modules: sevenModules,
+      flow: { ...flow, open_modules: 10 },
+      enrollment: { granted_at: '2026-11-01T09:00:00.000Z' },
+      progressEntries: [{ lesson_id: 'video-5', completed_at: '2026-12-04T18:08:36.454Z' }],
+    };
+
+    expect(getModuleAccessState({ ...existingStudent, moduleIndex: 5 }).locked).toBe(false);
+    const nextModule = getModuleAccessState({ ...existingStudent, moduleIndex: 6 });
+    expect(nextModule.locked).toBe(true);
+    expect(nextModule.reason).toBe('progress');
+  });
+
+  test('activity after activation does not extend the existing-student exception', () => {
     const access = getModuleAccessState({
       ...baseArgs,
       moduleIndex: 1,
+      flow: { ...flow, open_modules: 10 },
       enrollment: { granted_at: '2026-11-01T09:00:00.000Z' },
+      progressEntries: [{ lesson_id: 'video-1', completed_at: '2026-12-06T09:00:00.000Z' }],
+    });
+    expect(access.locked).toBe(true);
+    expect(access.reason).toBe('progress');
+  });
+
+  test('an exercise answered before activation also proves module access', () => {
+    const moduleWithExercise = {
+      ...moduleOne,
+      lessons: [{ id: 'exercise-1', title: 'Tema 1', type: 'exercise', exercise_id: 'st-e-1-1', is_published: true }],
+    };
+    const access = getModuleAccessState({
+      ...baseArgs,
+      modules: [moduleZero, moduleWithExercise],
+      moduleIndex: 1,
+      flow: { ...flow, open_modules: 10 },
+      enrollment: { granted_at: '2026-11-01T09:00:00.000Z' },
+      exerciseResponseCreatedAt: { 'st-e-1-1': '2026-12-04T18:00:00.000Z' },
     });
     expect(access.locked).toBe(false);
   });

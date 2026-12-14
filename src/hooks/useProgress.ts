@@ -68,6 +68,7 @@ export function useProgress(explicitCourseId?: string) {
   const [progress, setProgress] = useState<Progress[]>([]);
   const [exerciseDone, setExerciseDone] = useState<string[]>([]);
   const [exerciseResponses, setExerciseResponses] = useState<Record<string, unknown>>({});
+  const [exerciseResponseCreatedAt, setExerciseResponseCreatedAt] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
   const fetchProgress = useCallback(async () => {
@@ -75,6 +76,7 @@ export function useProgress(explicitCourseId?: string) {
       setProgress([]);
       setExerciseDone([]);
       setExerciseResponses({});
+      setExerciseResponseCreatedAt({});
       setLoading(false);
       return;
     }
@@ -91,6 +93,7 @@ export function useProgress(explicitCourseId?: string) {
         } catch { /* păstrăm răspunsul ca absent dacă JSON-ul local e corupt */ }
       });
       setExerciseResponses(responses);
+      setExerciseResponseCreatedAt({});
       setLoading(false);
       return;
     }
@@ -98,7 +101,7 @@ export function useProgress(explicitCourseId?: string) {
     const [progressRes, exRes, responseRes] = await Promise.all([
       supabase!.from('progress').select('*').eq('user_id', user.id),
       supabase!.from('exercise_completions').select('exercise_id').eq('user_id', user.id),
-      supabase!.from('exercise_responses').select('exercise_id,response').eq('user_id', user.id),
+      supabase!.from('exercise_responses').select('exercise_id,response,created_at').eq('user_id', user.id),
     ]);
 
     // La eroare NU golim starea. `data` e null când interogarea eșuează, iar
@@ -112,6 +115,7 @@ export function useProgress(explicitCourseId?: string) {
 
     if (!responseRes.error && responseRes.data) {
       setExerciseResponses(Object.fromEntries(responseRes.data.map((row: any) => [row.exercise_id, row.response])));
+      setExerciseResponseCreatedAt(Object.fromEntries(responseRes.data.map((row: any) => [row.exercise_id, row.created_at])));
     } else if (responseRes.error) console.warn('[Progress] răspunsuri: citire eșuată; păstrez starea', responseRes.error);
 
     setLoading(false);
@@ -293,9 +297,9 @@ export function useProgress(explicitCourseId?: string) {
 
 
   /**
-   * Accesul combină calendarul fluxului cu regula de progresie. Modulele deschise
-   * la activare rămân disponibile pentru înscrierile existente; pentru celelalte,
-   * fiecare modul nou cere lecțiile și exercițiile obligatorii anterioare complete.
+   * Accesul combină calendarul fluxului cu regula de progresie. Modulele accesate
+   * efectiv înainte de activare rămân disponibile pentru înscrierile existente;
+   * pentru celelalte, fiecare modul nou cere lecțiile și exercițiile anterioare complete.
    */
   const getModuleAccess = useCallback(
     (moduleIndex: number) => getModuleAccessState({
@@ -306,9 +310,11 @@ export function useProgress(explicitCourseId?: string) {
       isAdmin: user?.role === 'admin',
       loading,
       progressIds: new Set(progress.map(entry => entry.lesson_id)),
+      progressEntries: progress,
       exerciseResponses,
+      exerciseResponseCreatedAt,
     }),
-    [modules, flow, user, courseId, loading, progress, exerciseResponses]
+    [modules, flow, user, courseId, loading, progress, exerciseResponses, exerciseResponseCreatedAt]
   );
 
   const getModuleRequirements = useCallback(

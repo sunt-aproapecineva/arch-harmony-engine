@@ -70,9 +70,14 @@
 
 # Module completion progression
 
-- [x] Preserve modules already open for existing enrollments, require completed lessons and required exercise fields for the next module, exempt admins, and exclude the partnership/team-feedback exercises.
+- [x] Preserve modules actually accessed before activation for existing enrollments, require completed lessons and required exercise fields for the next module, exempt admins, and exclude the partnership/team-feedback exercises.
 - [x] Show optional labels and concrete missing-work messages; block direct lessons and next-module navigation.
 - [x] All 49 platform tests pass and the preview build is OK; signed-in browser verified both optional labels and the admin exception without runtime errors. A separate new-student browser session was not run because test-user creation was declined; new-student, grandfathering, optional-exercise and field-validation scenarios are covered by regression tests.
+
+# Existing-student progression baseline
+
+- [x] Replace the flow-wide open-module count with actual pre-activation lesson/exercise activity, so a manual 10-module override no longer exempts untouched modules.
+- [x] Cover Lira's Module 5/Module 6 boundary, post-activation activity and exercise-only access; all 60 platform tests and typecheck pass.
 
 # Calendar live links and labels
 

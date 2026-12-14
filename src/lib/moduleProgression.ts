@@ -67,22 +67,49 @@ export function getModuleRequirementStatus(
   };
 }
 
+export interface ProgressionEntry {
+  lesson_id: string;
+  completed_at?: string | null;
+}
+
+function happenedBeforeActivation(timestamp?: string | null): boolean {
+  const parsed = timestamp ? Date.parse(timestamp) : Number.NaN;
+  return Number.isFinite(parsed) && parsed <= PROGRESSION_ACTIVATED_AT.getTime();
+}
+
 /**
- * Numărul de module deja deschise la activare. Pentru înscrierile noi doar primul
- * modul este exceptat de la regula de progresie; calendarul fluxului rămâne activ.
+ * Numărul de module accesate efectiv până la activare. Limita manuală a fluxului
+ * nu dovedește că elevul a ajuns acolo: folosim lecțiile finalizate și răspunsurile
+ * create înainte de activare. Pentru înscrierile noi doar primul modul este exceptat.
  */
 export function getProgressionBaseline(
   modules: any[],
-  flow: Flow | null | undefined,
   enrollment?: { granted_at?: string } | null,
+  progressEntries: ProgressionEntry[] = [],
+  exerciseResponseCreatedAt: Record<string, string> = {},
 ): number {
   const grantedAt = enrollment?.granted_at ? Date.parse(enrollment.granted_at) : Number.NaN;
   const isNewEnrollment = Number.isFinite(grantedAt) && grantedAt >= PROGRESSION_ACTIVATED_AT.getTime();
   if (isNewEnrollment) return Math.min(1, modules.length);
+  if (!modules.length) return 0;
 
-  let count = 0;
-  while (count < modules.length && isModuleUnlocked(modules[count], flow, PROGRESSION_ACTIVATED_AT)) count += 1;
-  return count;
+  let highestAccessedIndex = 0;
+  modules.forEach((module, index) => {
+    const lessons = getVisibleLessons(module);
+    const lessonIds = new Set(lessons.map(lesson => lesson.id));
+    const exerciseIds = new Set(
+      lessons
+        .filter(lesson => lesson?.type === 'exercise')
+        .map(lesson => lesson.exercise_id || lesson.id),
+    );
+    const accessedLesson = progressEntries.some(entry =>
+      lessonIds.has(entry.lesson_id) && happenedBeforeActivation(entry.completed_at));
+    const accessedExercise = Object.entries(exerciseResponseCreatedAt).some(([exerciseId, createdAt]) =>
+      exerciseIds.has(exerciseId) && happenedBeforeActivation(createdAt));
+    if (accessedLesson || accessedExercise) highestAccessedIndex = index;
+  });
+
+  return Math.min(highestAccessedIndex + 1, modules.length);
 }
 
 function progressMessage(requirements: ModuleRequirementStatus[]): string {
@@ -104,7 +131,9 @@ export function getModuleAccessState({
   isAdmin = false,
   loading = false,
   progressIds = new Set<string>(),
+  progressEntries = [],
   exerciseResponses = {},
+  exerciseResponseCreatedAt = {},
   now = new Date(),
 }: {
   moduleIndex: number;
@@ -114,7 +143,9 @@ export function getModuleAccessState({
   isAdmin?: boolean;
   loading?: boolean;
   progressIds?: Set<string>;
+  progressEntries?: ProgressionEntry[];
   exerciseResponses?: Record<string, unknown>;
+  exerciseResponseCreatedAt?: Record<string, string>;
   now?: Date;
 }): ModuleAccessState {
   const module = modules[moduleIndex];
@@ -123,7 +154,7 @@ export function getModuleAccessState({
     return { locked: true, reason: 'schedule', message: 'Modulul se deschide conform calendarului fluxului.', requirements: [] };
   }
 
-  const baseline = getProgressionBaseline(modules, flow, enrollment);
+  const baseline = getProgressionBaseline(modules, enrollment, progressEntries, exerciseResponseCreatedAt);
   if (isAdmin || moduleIndex < baseline) return { locked: false, reason: null, message: '', requirements: [] };
   if (loading) {
     return { locked: true, reason: 'loading', message: 'Se verifică progresul…', requirements: [] };
