@@ -53,6 +53,32 @@ describe('module progression with grandfathering', () => {
     expect(future.reason).toBe('schedule');
   });
 
+  test('while suspended, a released module stays open and names the missing earlier work', () => {
+    const state = getModuleAccessState({ ...baseArgs, moduleIndex: 1, progressionEnabled: false });
+    expect(state.locked).toBe(false);
+    expect(state.warning.items.map(item => item.lessonId)).toEqual(['video-0', 'exercise-0']);
+    expect(state.warning.items[1].label).toContain('Exercițiul 0.');
+    expect(state.warning.items[1].kind).toBe('exercise');
+  });
+
+  test('the warning needs exercises both filled in and marked as finished, and skips optional ones', () => {
+    const filled = {
+      ...baseArgs, moduleIndex: 1, progressionEnabled: false,
+      progressIds: new Set(['video-0']),
+      exerciseResponses: { 'st-e-0-2': templateResponse },
+    };
+    expect(getModuleAccessState(filled).warning.items.map(item => item.lessonId)).toEqual(['exercise-0']);
+    const marked = getModuleAccessState({ ...filled, progressIds: new Set(['video-0', 'exercise-0']) });
+    expect(marked.locked).toBe(false);
+    expect(marked.warning).toBe(null);
+  });
+
+  test('administrators and switched-off warnings show no warning', () => {
+    const args = { ...baseArgs, moduleIndex: 1, progressionEnabled: false };
+    expect(getModuleAccessState({ ...args, isAdmin: true }).warning).toBe(null);
+    expect(getModuleAccessState({ ...args, warningsEnabled: false }).warning).toBe(null);
+  });
+
   test('an existing student keeps only modules actually accessed before activation', () => {
     const sevenModules = Array.from({ length: 7 }, (_, index) => ({
       id: `mod-${index}`,

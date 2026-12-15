@@ -4,10 +4,11 @@ import { useCourse } from '../../context/CourseContext';
 import { moduleUnlockDate } from '../../lib/flows';
 import { courseModulePath } from '../../lib/navigation';
 import { motion } from 'framer-motion';
-import { Lock, CheckCircle2, ChevronRight, BookOpen, Pencil } from 'lucide-react';
+import { Lock, CheckCircle2, ChevronRight, BookOpen, Pencil, AlertTriangle } from 'lucide-react';
 import { Module } from '../../lib/types';
 import { CuratorUpgrade } from './CuratorUpgrade';
 import { showsCuratorUpgrade } from '@/lib/curatorUpgrade';
+import type { ModuleProgressWarning } from '@/lib/moduleProgression';
 
 interface Props {
   module: Module;
@@ -17,9 +18,11 @@ interface Props {
   index: number;
   lockReason?: 'schedule' | 'progress' | 'loading' | null;
   lockMessage?: string;
+  warning?: ModuleProgressWarning | null;
 }
 
-export const ModuleCard: React.FC<Props> = ({ module: mod, progress, locked, active, index, lockReason = null, lockMessage = '' }) => {
+export const ModuleCard: React.FC<Props> = ({ module: mod, progress, locked, active, index, lockReason = null, lockMessage = '', warning = null }) => {
+  const showWarning = !locked && !!warning && warning.items.length > 0;
   const navigate = useNavigate();
   const { course, courseId, flow } = useCourse();
   const upgradeAvailable = showsCuratorUpgrade(courseId, mod.id, locked && lockReason === 'schedule');
@@ -99,6 +102,8 @@ export const ModuleCard: React.FC<Props> = ({ module: mod, progress, locked, act
           <div style={{ flexShrink: 0 }}>
             {locked
               ? <Lock size={14} style={{ color: 'var(--fg-3)' }} />
+              : showWarning
+              ? <AlertTriangle size={15} style={{ color: 'var(--gold)' }} aria-label="Cerințe restante" />
               : done
               ? <CheckCircle2 size={16} style={{ color: 'var(--ok)' }} />
               : <ChevronRight size={16} style={{ color: 'var(--fg-3)' }} />
@@ -143,6 +148,19 @@ export const ModuleCard: React.FC<Props> = ({ module: mod, progress, locked, act
           <p style={{ margin: '0 0 12px', fontSize: 11, lineHeight: 1.55, color: 'var(--gold)' }}>
             {lockMessage}
           </p>
+        )}
+
+        {showWarning && warning && (
+          <div style={{ margin: '0 0 12px', fontSize: 11, lineHeight: 1.55, color: 'var(--gold)' }}>
+            <div style={{ fontWeight: 700, marginBottom: 2 }}>Cerințe restante din modulele anterioare:</div>
+            {warning.items.slice(0, 3).map(item => (
+              <div key={item.lessonId}>• {item.label}</div>
+            ))}
+            {warning.items.length > 3 && <div>și încă {warning.items.length - 3}</div>}
+            <div style={{ color: 'var(--fg-3)', marginTop: 4 }}>
+              În scurt timp nu vei mai putea merge mai departe fără ele.
+            </div>
+          </div>
         )}
 
         {/* CTA button row */}

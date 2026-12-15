@@ -24,6 +24,7 @@ import { YouTubePlayer } from '../components/aa/YouTubePlayer';
 import { getVisibleLessons } from '../lib/lessonVisibility';
 import { isExerciseResponseComplete } from '../lib/exerciseCompletion';
 import { isOptionalExercise } from '../lib/moduleProgression';
+import { ProgressWarning } from '../components/aa/ProgressWarning';
 
 
 function isTrackableTimelineItem(lesson: Lesson): boolean {
@@ -470,6 +471,7 @@ export const LessonPage: React.FC = () => {
         <div style={{ height: 3, background: 'linear-gradient(90deg, var(--gold), rgba(201,169,110,0.3))', position: 'absolute', top: 0, left: 0, right: 0 }} />
 
         <div style={{ maxWidth: 1060, margin: '0 auto', padding: '40px 24px 60px' }}>
+          {moduleAccess.warning && <ProgressWarning warning={moduleAccess.warning} style={{ marginBottom: 16 }} />}
           {/* Breadcrumb */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--fg-3)', marginBottom: 16, flexWrap: 'wrap' }}>
             <Link to={courseDashboardPath(course)} style={{ color: 'var(--fg-3)', transition: 'color 0.15s' }}
@@ -571,7 +573,8 @@ export const LessonPage: React.FC = () => {
   // ── VIDEO LESSON PAGE ──────────────────────────────────────────────────────
   return (
     <div className="aa-lesson-page" style={{ margin: '0 auto', padding: '32px 24px' }}>
-      {/* Breadcrumb */}
+      {moduleAccess.warning && <ProgressWarning warning={moduleAccess.warning} style={{ marginBottom: 16 }} />}
+          {/* Breadcrumb */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--fg-3)', marginBottom: 12, flexWrap: 'wrap' }}>
         <Link to={courseDashboardPath(course)} style={{ color: 'var(--fg-3)', transition: 'color 0.15s' }}
           onMouseEnter={e => (e.currentTarget.style.color = 'var(--fg)')} onMouseLeave={e => (e.currentTarget.style.color = 'var(--fg-3)')}>

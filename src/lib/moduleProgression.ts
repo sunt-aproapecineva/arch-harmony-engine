@@ -1,16 +1,32 @@
 import { isModuleUnlocked, type Flow } from './flows';
 import { getVisibleLessons } from './lessonVisibility';
 import { isExerciseResponseComplete } from './exerciseCompletion';
+import { formatLessonNumber } from './lessonNumbering';
 
 /** Momentul activării; înscrierile anterioare păstrează modulele deschise atunci. */
 export const PROGRESSION_ACTIVATED_AT = new Date('2026-12-05T16:21:00.000Z');
 // Suspendată temporar la 15 decembrie 2026, până la clarificarea regulii cu Diana.
 // Calendarul, publicarea lecțiilor și celelalte restricții de acces rămân active.
 export const PROGRESSION_REQUIREMENTS_ENABLED = false;
+// Din 15 decembrie 2026 (Diana): cât timp blocarea e suspendată, modulele rămân
+// deschise, dar elevul vede ce lecții și exerciții îi lipsesc din modulele anterioare.
+export const PROGRESSION_WARNINGS_ENABLED = true;
 export const OPTIONAL_EXERCISE_IDS = new Set(['e-0-5', 'e-1-s2-3']);
 
 export function isOptionalExercise(exerciseId: string | null | undefined): boolean {
   return !!exerciseId && OPTIONAL_EXERCISE_IDS.has(exerciseId);
+}
+
+export interface MissingRequirement {
+  moduleId: string;
+  lessonId: string;
+  kind: 'lesson' | 'exercise';
+  label: string;
+}
+
+export interface ModuleProgressWarning {
+  message: string;
+  items: MissingRequirement[];
 }
 
 export interface ModuleRequirementStatus {
@@ -24,6 +40,7 @@ export interface ModuleRequirementStatus {
   optionalExercises: number;
   missingLessonTitles: string[];
   missingExerciseTitles: string[];
+  missingItems: MissingRequirement[];
   complete: boolean;
 }
 
@@ -32,6 +49,8 @@ export interface ModuleAccessState {
   reason: 'schedule' | 'progress' | 'loading' | null;
   message: string;
   requirements: ModuleRequirementStatus[];
+  /** Avertizare fără blocare: modulul e deschis, dar există restanțe anterioare. */
+  warning: ModuleProgressWarning | null;
 }
 
 function hasVideo(lesson: any): boolean {
@@ -45,15 +64,31 @@ export function getModuleRequirementStatus(
   module: any,
   progressIds: Set<string>,
   exerciseResponses: Record<string, unknown>,
+  { requireExerciseMarked = false }: { requireExerciseMarked?: boolean } = {},
 ): ModuleRequirementStatus {
   const visible = getVisibleLessons(module);
   const lessons = visible.filter(hasVideo);
   const exercises = visible.filter(lesson => lesson?.type === 'exercise');
   const requiredExercises = exercises.filter(lesson => !isOptionalExercise(lesson.exercise_id || lesson.id));
-  const missingLessonTitles = lessons.filter(lesson => !progressIds.has(lesson.id)).map(lesson => lesson.title);
-  const missingExerciseTitles = requiredExercises
-    .filter(lesson => !isExerciseResponseComplete(lesson.exercise_id || lesson.id, exerciseResponses[lesson.exercise_id || lesson.id]))
-    .map(lesson => lesson.title);
+  const missingLessons = lessons.filter(lesson => !progressIds.has(lesson.id));
+  // În modul de avertizare, exercițiul trebuie și marcat ca finalizat, nu doar completat.
+  const missingExercises = requiredExercises.filter(lesson =>
+    !isExerciseResponseComplete(lesson.exercise_id || lesson.id, exerciseResponses[lesson.exercise_id || lesson.id]) ||
+    (requireExerciseMarked && !progressIds.has(lesson.id)));
+  const missingLessonTitles = missingLessons.map(lesson => lesson.title);
+  const missingExerciseTitles = missingExercises.map(lesson => lesson.title);
+  const missing = new Set([...missingLessons, ...missingExercises]);
+  // Ordinea din modul, cu aceeași numerotare X.Y ca în restul platformei.
+  const missingItems: MissingRequirement[] = visible.filter(lesson => missing.has(lesson)).map(lesson => {
+    const isExercise = lesson?.type === 'exercise';
+    const title = String(lesson.title || '').replace(/^(?:Exerciți(?:ul|u)|Lecția)\s+\d+(?:\.\d+)?\s*[·:–-]\s*/i, '');
+    return {
+      moduleId: module?.id || '',
+      lessonId: lesson.id,
+      kind: isExercise ? 'exercise' : 'lesson',
+      label: `${isExercise ? 'Exercițiul' : 'Lecția'} ${formatLessonNumber(module, lesson)} · ${title}`,
+    };
+  });
 
   return {
     moduleId: module?.id || '',
@@ -66,6 +101,7 @@ export function getModuleRequirementStatus(
     optionalExercises: exercises.length - requiredExercises.length,
     missingLessonTitles,
     missingExerciseTitles,
+    missingItems,
     complete: missingLessonTitles.length === 0 && missingExerciseTitles.length === 0,
   };
 }
@@ -138,6 +174,7 @@ export function getModuleAccessState({
   exerciseResponses = {},
   exerciseResponseCreatedAt = {},
   progressionEnabled = PROGRESSION_REQUIREMENTS_ENABLED,
+  warningsEnabled = PROGRESSION_WARNINGS_ENABLED,
   now = new Date(),
 }: {
   moduleIndex: number;
@@ -151,29 +188,44 @@ export function getModuleAccessState({
   exerciseResponses?: Record<string, unknown>;
   exerciseResponseCreatedAt?: Record<string, string>;
   progressionEnabled?: boolean;
+  warningsEnabled?: boolean;
   now?: Date;
 }): ModuleAccessState {
   const module = modules[moduleIndex];
-  if (!module) return { locked: true, reason: 'schedule', message: 'Modulul este indisponibil.', requirements: [] };
+  const open: ModuleAccessState = { locked: false, reason: null, message: '', requirements: [], warning: null };
+  if (!module) return { locked: true, reason: 'schedule', message: 'Modulul este indisponibil.', requirements: [], warning: null };
   if (!isModuleUnlocked(module, flow, now)) {
-    return { locked: true, reason: 'schedule', message: 'Modulul se deschide conform calendarului fluxului.', requirements: [] };
+    return { locked: true, reason: 'schedule', message: 'Modulul se deschide conform calendarului fluxului.', requirements: [], warning: null };
   }
 
-  if (!progressionEnabled) return { locked: false, reason: null, message: '', requirements: [] };
+  if (!progressionEnabled && !warningsEnabled) return open;
 
   const baseline = getProgressionBaseline(modules, enrollment, progressEntries, exerciseResponseCreatedAt);
-  if (isAdmin || moduleIndex < baseline) return { locked: false, reason: null, message: '', requirements: [] };
+  if (isAdmin || moduleIndex < baseline) return open;
   if (loading) {
-    return { locked: true, reason: 'loading', message: 'Se verifică progresul…', requirements: [] };
+    return progressionEnabled
+      ? { locked: true, reason: 'loading', message: 'Se verifică progresul…', requirements: [], warning: null }
+      : open;
   }
 
   const requirements = modules.slice(0, moduleIndex).map(previous =>
-    getModuleRequirementStatus(previous, progressIds, exerciseResponses));
+    getModuleRequirementStatus(previous, progressIds, exerciseResponses, { requireExerciseMarked: !progressionEnabled }));
   const complete = requirements.every(requirement => requirement.complete);
+  if (!progressionEnabled) {
+    return {
+      ...open,
+      requirements,
+      warning: complete ? null : {
+        message: progressMessage(requirements),
+        items: requirements.flatMap(requirement => requirement.missingItems),
+      },
+    };
+  }
   return {
     locked: !complete,
     reason: complete ? null : 'progress',
     message: complete ? '' : progressMessage(requirements),
     requirements,
+    warning: null,
   };
 }

@@ -19,6 +19,7 @@ import { formatLessonNumber, formatExerciseNumber } from '../lib/lessonNumbering
 import { CuratorUpgrade } from '../components/aa/CuratorUpgrade';
 import { showsCuratorUpgrade } from '../lib/curatorUpgrade';
 import { isOptionalExercise } from '../lib/moduleProgression';
+import { ProgressWarning } from '../components/aa/ProgressWarning';
 
 export const ModulePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -108,6 +109,8 @@ export const ModulePage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {!locked && moduleAccess.warning && <ProgressWarning warning={moduleAccess.warning} />}
 
       {pendingGate && (
         <div style={{

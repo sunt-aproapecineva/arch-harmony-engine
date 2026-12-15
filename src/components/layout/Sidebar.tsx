@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React from 'react';
 import { NavLink, useNavigate } from '@/lib/router-compat';
-import { Lock, CheckCircle2, LogOut, FolderOpen, Library, Archive, ChevronsUpDown } from 'lucide-react';
+import { Lock, CheckCircle2, LogOut, FolderOpen, Library, Archive, ChevronsUpDown, AlertTriangle } from 'lucide-react';
 import { useProgress } from '../../hooks/useProgress';
 import { useAuthContext } from '../../context/AuthContext';
 import { useCourse } from '../../context/CourseContext';
@@ -19,7 +19,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
-  const { getModuleProgress, isModuleLocked } = useProgress();
+  const { getModuleProgress, getModuleAccess } = useProgress();
   const { user, logout } = useAuthContext();
   const { course, modules, tariff: courseTariff, flow } = useCourse();
   const navigate = useNavigate();
@@ -220,7 +220,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
         </div>
         {modules.map((mod, idx) => {
           const progress = getModuleProgress(mod.id);
-          const locked = isModuleLocked(idx);
+          const access = getModuleAccess(idx);
+          const locked = access.locked;
+          const pending = !locked && access.warning ? access.warning.items.length : 0;
           const done = progress === 100;
           return (
             <NavLink
@@ -266,6 +268,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
                       </div>
                     )}
                   </div>
+                  {pending > 0 && (
+                    <span
+                      title={`${pending} ${pending === 1 ? 'cerință restantă' : 'cerințe restante'} din modulele anterioare`}
+                      aria-label={`${pending} ${pending === 1 ? 'cerință restantă' : 'cerințe restante'} din modulele anterioare`}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0, fontSize: 10, fontWeight: 700, color: 'var(--gold)' }}
+                    >
+                      <AlertTriangle size={11} />{pending}
+                    </span>
+                  )}
                 </>
               )}
             </NavLink>

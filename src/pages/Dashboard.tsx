@@ -23,6 +23,7 @@ import { moduleUnlockDate } from "../lib/flows";
 import { ProgressCurve } from "../components/aa/ProgressCurve";
 import { courseLessonPath, courseModulePath, courseQuizPath } from "../lib/navigation";
 import { ModuleCard } from "../components/aa/ModuleCard";
+import { ProgressWarning } from "../components/aa/ProgressWarning";
 import { ProgressRing } from "../components/aa/ProgressRing";
 import { useCounter } from "../hooks/useCounter";
 import { Calendar } from "../components/aa/Calendar";
@@ -167,6 +168,8 @@ export const Dashboard: React.FC = () => {
   // undefined și `.lessons[0]` arunca, lăsând dashboard-ul alb.
   const currentModule =
     modules.find((m, i) => !getModuleAccess(i).locked && getModuleProgress(m.id) < 100) || modules[0] || null;
+  // Prima restanță apare sus, pe primul ecran, nu doar jos lângă cardul modulului.
+  const firstProgressWarning = modules.map((_, i) => getModuleAccess(i).warning).find(Boolean) || null;
   const currentLesson = currentModule?.lessons?.[0] || null;
   const currentProgress = currentModule ? getModuleProgress(currentModule.id) : 0;
   const currentModuleLessons = (currentModule?.lessons || []).filter(
@@ -319,6 +322,8 @@ export const Dashboard: React.FC = () => {
             </button>
           </motion.div>
         )}
+
+        {quizDone && firstProgressWarning && <ProgressWarning warning={firstProgressWarning} style={{ marginBottom: 16 }} />}
 
         {/* ── HERO ROW: current module card + next event ── */}
         <div
@@ -947,6 +952,7 @@ export const Dashboard: React.FC = () => {
                     index={idx}
                     lockReason={access.reason}
                     lockMessage={access.message}
+                    warning={access.warning}
                   />
                 </div>
               );

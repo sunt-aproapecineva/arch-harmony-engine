@@ -98,3 +98,7 @@
 
 - [x] Identify Andrei Cernauteanu's blocked module and missing work.
 - [x] Confirm Business Flux 3 is active until 3 May 2027 and Victor has only an expired Flux 1 enrollment; the account-specific screen message was not visually reproduced.
+
+# Soft progression warning
+
+- [x] Keep released modules open while naming the missing earlier lessons and required exercises (filled in and marked finished) on the dashboard, sidebar, module card, module page and lesson page.
