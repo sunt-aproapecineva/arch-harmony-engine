@@ -90,6 +90,10 @@
 - [x] Clarified the agreed tables in exercises 1.1–1.5 and added product/service examples to exercise 1.2, leaving the observation sheet unchanged; signed-in browser checks passed for every table without runtime errors.
 - [x] Preserved answers saved under every former column label in forms, completion checks, exports and ClickUp sync; all 58 regression tests and typecheck pass.
 
+# Temporary progression suspension
+
+- [x] Disable incomplete-lesson/exercise module gating for every student while preserving flow schedules and other access controls; all 61 tests and typecheck pass, and Andrei's released Module 3 opens from the dashboard.
+
 # Access investigation
 
 - [x] Identify Andrei Cernauteanu's blocked module and missing work.

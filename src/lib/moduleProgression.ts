@@ -4,6 +4,9 @@ import { isExerciseResponseComplete } from './exerciseCompletion';
 
 /** Momentul activării; înscrierile anterioare păstrează modulele deschise atunci. */
 export const PROGRESSION_ACTIVATED_AT = new Date('2026-12-05T16:21:00.000Z');
+// Suspendată temporar la 15 decembrie 2026, până la clarificarea regulii cu Diana.
+// Calendarul, publicarea lecțiilor și celelalte restricții de acces rămân active.
+export const PROGRESSION_REQUIREMENTS_ENABLED = false;
 export const OPTIONAL_EXERCISE_IDS = new Set(['e-0-5', 'e-1-s2-3']);
 
 export function isOptionalExercise(exerciseId: string | null | undefined): boolean {
@@ -134,6 +137,7 @@ export function getModuleAccessState({
   progressEntries = [],
   exerciseResponses = {},
   exerciseResponseCreatedAt = {},
+  progressionEnabled = PROGRESSION_REQUIREMENTS_ENABLED,
   now = new Date(),
 }: {
   moduleIndex: number;
@@ -146,6 +150,7 @@ export function getModuleAccessState({
   progressEntries?: ProgressionEntry[];
   exerciseResponses?: Record<string, unknown>;
   exerciseResponseCreatedAt?: Record<string, string>;
+  progressionEnabled?: boolean;
   now?: Date;
 }): ModuleAccessState {
   const module = modules[moduleIndex];
@@ -153,6 +158,8 @@ export function getModuleAccessState({
   if (!isModuleUnlocked(module, flow, now)) {
     return { locked: true, reason: 'schedule', message: 'Modulul se deschide conform calendarului fluxului.', requirements: [] };
   }
+
+  if (!progressionEnabled) return { locked: false, reason: null, message: '', requirements: [] };
 
   const baseline = getProgressionBaseline(modules, enrollment, progressEntries, exerciseResponseCreatedAt);
   if (isAdmin || moduleIndex < baseline) return { locked: false, reason: null, message: '', requirements: [] };

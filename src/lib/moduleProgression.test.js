@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { getModuleAccessState, getModuleRequirementStatus, isOptionalExercise, PROGRESSION_ACTIVATED_AT } from './moduleProgression';
+import { getModuleAccessState, getModuleRequirementStatus, isOptionalExercise, PROGRESSION_ACTIVATED_AT, PROGRESSION_REQUIREMENTS_ENABLED } from './moduleProgression';
 import { isExerciseResponseComplete } from './exerciseCompletion';
 import { getExerciseTemplate } from './exerciseData';
 
@@ -34,9 +34,25 @@ const baseArgs = {
   now: new Date('2026-12-10T09:00:00.000Z'),
   progressIds: new Set(),
   exerciseResponses: {},
+  progressionEnabled: true,
 };
 
 describe('module progression with grandfathering', () => {
+  test('the temporary suspension opens released modules without removing the schedule', () => {
+    expect(PROGRESSION_REQUIREMENTS_ENABLED).toBe(false);
+    const released = getModuleAccessState({ ...baseArgs, moduleIndex: 1, progressionEnabled: false });
+    expect(released.locked).toBe(false);
+    expect(released.reason).toBe(null);
+    const future = getModuleAccessState({
+      ...baseArgs,
+      moduleIndex: 1,
+      progressionEnabled: false,
+      now: new Date('2026-11-03T09:00:00.000Z'),
+    });
+    expect(future.locked).toBe(true);
+    expect(future.reason).toBe('schedule');
+  });
+
   test('an existing student keeps only modules actually accessed before activation', () => {
     const sevenModules = Array.from({ length: 7 }, (_, index) => ({
       id: `mod-${index}`,
