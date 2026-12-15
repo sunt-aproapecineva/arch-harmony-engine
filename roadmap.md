@@ -89,3 +89,8 @@
 
 - [x] Clarified the agreed tables in exercises 1.1–1.5 and added product/service examples to exercise 1.2, leaving the observation sheet unchanged; signed-in browser checks passed for every table without runtime errors.
 - [x] Preserved answers saved under every former column label in forms, completion checks, exports and ClickUp sync; all 58 regression tests and typecheck pass.
+
+# Access investigation
+
+- [x] Identify Andrei Cernauteanu's blocked module and missing work.
+- [x] Confirm Business Flux 3 is active until 3 May 2027 and Victor has only an expired Flux 1 enrollment; the account-specific screen message was not visually reproduced.
