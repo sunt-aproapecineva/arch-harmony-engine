@@ -115,6 +115,7 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
         type: "dynamic-table",
         label: "Cele 10 cheltuieli",
         columns: ["Cheltuiala", "Cost estimat", "Înainte sau După prima vânzare", "De ce — într-o propoziție"],
+        columnOptions: { "Înainte sau După prima vânzare": ["Înainte", "După"] },
         addLabel: "Adaugă o cheltuială",
       },
       { id: "nr_inainte", type: "input", label: 'Câte rânduri ai marcat „Înainte"', placeholder: "ex: 2" },

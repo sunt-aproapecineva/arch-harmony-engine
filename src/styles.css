@@ -443,6 +443,51 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
   .aa-tbl-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
 
+/* Formularele din exerciții.
+   Pe ecran lat tabelul rămâne tabel. Sub 640px fiecare rând devine un card, cu
+   întrebarea deasupra căsuței, ca nimic să nu rămână ascuns în lateral; câmpurile
+   au 16px, altfel iPhone-ul mărește pagina la fiecare atingere. */
+.aa-ff-hint { display: none; }
+.aa-ft-title { display: none; }
+.aa-ft-opts { display: none; }
+.aa-ft-cell { resize: none; overflow: hidden; white-space: nowrap; font-family: inherit; line-height: 1.4; }
+@media (max-width: 640px) {
+  .aa-ff input, .aa-ff textarea { font-size: 16px !important; }
+  .aa-ff-label { font-size: 14px !important; line-height: 1.45; }
+  .aa-ff-hint { display: block; margin: -2px 0 8px; font-size: 13px; line-height: 1.5; color: var(--fg-3); }
+  .aa-ff-hinted::placeholder { color: transparent; }
+  .aa-ff-option { font-size: 14px !important; min-height: 44px; }
+
+  .aa-ft, .aa-ft tbody { display: block; }
+  .aa-ft thead { display: none; }
+  .aa-ft tr {
+    display: block; position: relative; margin-bottom: 12px; padding: 14px;
+    background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .aa-ft td { display: block; padding: 0 !important; border: none !important; margin-top: 14px; }
+  .aa-ft td[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: 6px;
+    font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--fg-2);
+  }
+  .aa-ft td.aa-ft-title {
+    margin-top: 0; padding-right: 44px !important; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent);
+  }
+  .aa-ft td.aa-ft-del { position: absolute; top: 2px; right: 2px; margin: 0; }
+  .aa-ft td.aa-ft-del button { width: 44px; height: 44px; font-size: 20px !important; }
+  .aa-ft-cell { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 44px; padding: 10px 12px !important; }
+  .aa-ft-cell-opt { display: none !important; }
+  .aa-ft-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .aa-ft-opts button {
+    min-height: 44px; padding: 8px 10px; border-radius: 8px; font-size: 15px; cursor: pointer;
+    background: var(--bg-3); border: 1px solid var(--border); color: var(--fg);
+  }
+  .aa-ft-opts button[aria-pressed="true"] {
+    background: var(--accent-glow); border-color: var(--accent); color: var(--accent); font-weight: 600;
+  }
+  .aa-ft-add { width: 100%; min-height: 44px; font-size: 15px !important; }
+}
+
 /* Cardurile de documente.
    Layoutul e o linie: [număr][titlu + descriere][butoane]. Pe 375px butoanele
    (~200px, neîngustabile) lăsau titlului vreo 50px, deci apărea tăiat la „Ce…" iar

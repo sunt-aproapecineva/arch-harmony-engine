@@ -91,6 +91,54 @@ const ChecklistExercise: React.FC<{ template: ExerciseTemplate; storageKey: stri
 };
 
 // ─── Form Fields ──────────────────────────────────────────────────────────────
+const PHONE_QUERY = '(max-width: 640px)';
+
+/** „Adaugă o cheltuială” → „Cheltuială”, pentru titlul fiecărui card de pe telefon. */
+function rowTitleFromAddLabel(addLabel?: string): string {
+  const match = /^Adaugă\s+(?:(?:o|un)\s+)?(.+)$/.exec(addLabel?.trim() ?? '');
+  const noun = match?.[1];
+  if (!noun || /^în\s/.test(noun)) return 'Rândul';
+  return noun.charAt(0).toUpperCase() + noun.slice(1);
+}
+
+/** Celulă de tabel: pe ecran lat arată ca un câmp pe un rând, pe telefon crește cât textul. */
+const TableCell: React.FC<{ value: string; label: string; hidden: boolean; onChange: (value: string) => void }> = ({
+  value, label, hidden, onChange,
+}) => {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const media = window.matchMedia(PHONE_QUERY);
+    const fit = () => {
+      if (!media.matches) { el.style.height = ''; return; }
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight + 2}px`;
+    };
+    fit();
+    media.addEventListener('change', fit);
+    return () => media.removeEventListener('change', fit);
+  }, [value, hidden]);
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      aria-label={label}
+      className={hidden ? 'aa-ft-cell aa-ft-cell-opt' : 'aa-ft-cell'}
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      onKeyDown={e => {
+        if (e.key === 'Enter' && !window.matchMedia(PHONE_QUERY).matches) e.preventDefault();
+      }}
+      style={{
+        width: '100%', minWidth: 110, padding: '7px 8px', fontSize: 12,
+        background: 'var(--bg-3)', border: '1px solid var(--border)',
+        borderRadius: 6, color: 'var(--fg)', boxSizing: 'border-box', display: 'block',
+      }}
+    />
+  );
+};
+
 const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: string }> = ({
   template,
   storageKey,
@@ -120,7 +168,7 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
   const fields = template.fields || [];
 
   return (
-    <div>
+    <div className="aa-ff">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         {fields.map(field => {
           if (field.type === 'info') {
@@ -137,13 +185,15 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
           if (field.type === 'textarea') {
             return (
               <div key={field.id}>
-                <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--fg)', display: 'block', marginBottom: 6 }}>
+                <label className="aa-ff-label" style={{ fontSize: 12, fontWeight: 500, color: 'var(--fg)', display: 'block', marginBottom: 6 }}>
                   {field.label}
                 </label>
+                {field.placeholder && <div className="aa-ff-hint">{field.placeholder}</div>}
                 <textarea
                   value={values[field.id] || ''}
                   onChange={e => handleChange(field.id, e.target.value)}
                   placeholder={field.placeholder}
+                  className={field.placeholder ? 'aa-ff-hinted' : undefined}
                   rows={5}
                   style={{
                     width: '100%', padding: '10px 12px', fontSize: 13, lineHeight: 1.6,
@@ -160,14 +210,16 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
           if (field.type === 'input') {
             return (
               <div key={field.id}>
-                <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--fg)', display: 'block', marginBottom: 6 }}>
+                <label className="aa-ff-label" style={{ fontSize: 12, fontWeight: 500, color: 'var(--fg)', display: 'block', marginBottom: 6 }}>
                   {field.label}
                 </label>
+                {field.placeholder && <div className="aa-ff-hint">{field.placeholder}</div>}
                 <input
                   type="text"
                   value={values[field.id] || ''}
                   onChange={e => handleChange(field.id, e.target.value)}
                   placeholder={field.placeholder}
+                  className={field.placeholder ? 'aa-ff-hinted' : undefined}
                   style={{
                     width: '100%', padding: '9px 12px', fontSize: 13,
                     background: 'var(--bg-3)', border: '1px solid var(--border)',
@@ -190,7 +242,7 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
             return (
               <div key={field.id}>
                 {field.label && (
-                  <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--fg)', display: 'block', marginBottom: 8 }}>
+                  <label className="aa-ff-label" style={{ fontSize: 12, fontWeight: 500, color: 'var(--fg)', display: 'block', marginBottom: 8 }}>
                     {field.label}
                   </label>
                 )}
@@ -201,6 +253,7 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
                       <button
                         key={opt}
                         type="button"
+                        className="aa-ff-option"
                         onClick={() => toggle(opt)}
                         style={{
                           display: 'flex', alignItems: 'flex-start', gap: 10, textAlign: 'left',
@@ -234,15 +287,16 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
             } catch { rows = [{}]; }
             const commit = (next: Record<string, string>[]) =>
               handleChange(field.id, JSON.stringify(next.length ? next : [{}]));
+            const rowTitle = rowTitleFromAddLabel(field.addLabel);
             return (
               <div key={field.id}>
                 {field.label && (
-                  <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--fg)', display: 'block', marginBottom: 8 }}>
+                  <label className="aa-ff-label" style={{ fontSize: 12, fontWeight: 500, color: 'var(--fg)', display: 'block', marginBottom: 8 }}>
                     {field.label}
                   </label>
                 )}
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                  <table className="aa-ft" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                     <thead>
                       <tr>
                         {cols.map(c => (
@@ -258,21 +312,36 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
                     <tbody>
                       {rows.map((row, i) => (
                         <tr key={i}>
-                          {cols.map(c => (
-                            <td key={c} style={{ padding: '4px 4px', borderBottom: '1px solid var(--border)' }}>
-                              <input
-                                type="text"
-                                value={String(readExerciseTableCell(row, c, field.columnAliases) ?? '')}
-                                onChange={e => commit(rows.map((r, ri) => ri === i ? { ...r, [c]: e.target.value } : r))}
-                                style={{
-                                  width: '100%', minWidth: 110, padding: '7px 8px', fontSize: 12,
-                                  background: 'var(--bg-3)', border: '1px solid var(--border)',
-                                  borderRadius: 6, color: 'var(--fg)', boxSizing: 'border-box',
-                                }}
-                              />
-                            </td>
-                          ))}
-                          <td style={{ padding: '4px', borderBottom: '1px solid var(--border)', textAlign: 'center' }}>
+                          <td className="aa-ft-title">{rowTitle} {i + 1}</td>
+                          {cols.map(c => {
+                            const cell = String(readExerciseTableCell(row, c, field.columnAliases) ?? '');
+                            const options = field.columnOptions?.[c];
+                            const setCell = (value: string) =>
+                              commit(rows.map((r, ri) => ri === i ? { ...r, [c]: value } : r));
+                            return (
+                              <td key={c} data-label={c} style={{ padding: '4px 4px', borderBottom: '1px solid var(--border)' }}>
+                                {options && (
+                                  <div className="aa-ft-opts">
+                                    {options.map(opt => (
+                                      <button
+                                        key={opt}
+                                        type="button"
+                                        aria-pressed={cell === opt}
+                                        onClick={() => setCell(cell === opt ? '' : opt)}
+                                      >{opt}</button>
+                                    ))}
+                                  </div>
+                                )}
+                                <TableCell
+                                  value={cell}
+                                  label={`${c} — ${rowTitle} ${i + 1}`}
+                                  hidden={!!options && (cell === '' || options.includes(cell))}
+                                  onChange={setCell}
+                                />
+                              </td>
+                            );
+                          })}
+                          <td className="aa-ft-del" style={{ padding: '4px', borderBottom: '1px solid var(--border)', textAlign: 'center' }}>
                             <button
                               type="button"
                               onClick={() => commit(rows.filter((_, ri) => ri !== i))}
@@ -287,6 +356,7 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
                 </div>
                 <button
                   type="button"
+                  className="aa-ft-add"
                   onClick={() => commit([...rows, {}])}
                   style={{
                     marginTop: 8, padding: '7px 12px', fontSize: 12, borderRadius: 8,
