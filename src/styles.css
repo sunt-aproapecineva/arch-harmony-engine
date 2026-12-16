@@ -449,13 +449,15 @@ input::placeholder, textarea::placeholder { color: var(--fg-3); }
    au 16px, altfel iPhone-ul mărește pagina la fiecare atingere. */
 .aa-ff-hint { display: none; }
 .aa-ft-title { display: none; }
+.aa-ft-hint { display: none; }
 .aa-ft-opts { display: none; }
 .aa-ft-cell { resize: none; overflow: hidden; white-space: nowrap; font-family: inherit; line-height: 1.4; }
 @media (max-width: 640px) {
   .aa-ff input, .aa-ff textarea { font-size: 16px !important; }
   .aa-ff-label { font-size: 14px !important; line-height: 1.45; }
   .aa-ff-hint { display: block; margin: -2px 0 8px; font-size: 13px; line-height: 1.5; color: var(--fg-3); }
-  .aa-ff-hinted::placeholder { color: transparent; }
+  .aa-ft-hint { display: block; margin: -2px 0 8px; font-size: 13px; line-height: 1.5; color: var(--fg-3); }
+  .aa-ff-hinted::placeholder, .aa-ft-hinted::placeholder { color: transparent; }
   .aa-ff-option { font-size: 14px !important; min-height: 44px; }
 
   .aa-ft, .aa-ft tbody { display: block; }

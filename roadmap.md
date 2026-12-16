@@ -102,3 +102,7 @@
 # Soft progression warning
 
 - [x] Keep released modules open while naming the missing earlier lessons and required exercises (filled in and marked finished) on the dashboard, sidebar, module card, module page and lesson page.
+
+# Harta problemelor restructuring
+
+- [x] Apply the agreed who → blockage → result → cost → evidence order, urgency filter and two final synthesis questions; preserve answers saved under both earlier column-label generations and the existing conclusion field.

@@ -102,8 +102,8 @@ function rowTitleFromAddLabel(addLabel?: string): string {
 }
 
 /** Celulă de tabel: pe ecran lat arată ca un câmp pe un rând, pe telefon crește cât textul. */
-const TableCell: React.FC<{ value: string; label: string; hidden: boolean; onChange: (value: string) => void }> = ({
-  value, label, hidden, onChange,
+const TableCell: React.FC<{ value: string; label: string; hint: string | undefined; hidden: boolean; onChange: (value: string) => void }> = ({
+  value, label, hint, hidden, onChange,
 }) => {
   const ref = useRef<HTMLTextAreaElement | null>(null);
   useEffect(() => {
@@ -124,7 +124,8 @@ const TableCell: React.FC<{ value: string; label: string; hidden: boolean; onCha
       ref={ref}
       rows={1}
       aria-label={label}
-      className={hidden ? 'aa-ft-cell aa-ft-cell-opt' : 'aa-ft-cell'}
+      className={`${hidden ? 'aa-ft-cell aa-ft-cell-opt' : 'aa-ft-cell'}${hint ? ' aa-ft-hinted' : ''}`}
+      placeholder={hint}
       value={value}
       onChange={e => onChange(e.target.value)}
       onKeyDown={e => {
@@ -176,7 +177,7 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
               <div key={field.id} style={{
                 padding: '10px 14px', background: 'rgba(196,240,228,0.06)',
                 border: '1px solid rgba(196,240,228,0.15)', borderRadius: 8,
-                fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.6,
+                fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.6, whiteSpace: 'pre-line',
               }}>
                 {field.text}
               </div>
@@ -320,6 +321,7 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
                               commit(rows.map((r, ri) => ri === i ? { ...r, [c]: value } : r));
                             return (
                               <td key={c} data-label={c} style={{ padding: '4px 4px', borderBottom: '1px solid var(--border)' }}>
+                                {field.columnHints?.[c] && <div className="aa-ft-hint">{field.columnHints[c]}</div>}
                                 {options && (
                                   <div className="aa-ft-opts">
                                     {options.map(opt => (
@@ -335,6 +337,7 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
                                 <TableCell
                                   value={cell}
                                   label={`${c} — ${rowTitle} ${i + 1}`}
+                                  hint={field.columnHints?.[c]}
                                   hidden={!!options && (cell === '' || options.includes(cell))}
                                   onChange={setCell}
                                 />

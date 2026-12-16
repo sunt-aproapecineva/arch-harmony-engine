@@ -20,6 +20,8 @@ export interface FormField {
   columns?: string[];
   // Denumiri vechi ale coloanelor, pentru răspunsurile salvate înainte de redenumire.
   columnAliases?: Record<string, string[]>;
+  // Exemple afișate permanent pe telefon și ca placeholder pe ecran lat.
+  columnHints?: Record<string, string>;
   addLabel?: string;
   // Coloane cu răspuns la alegere: pe telefon apar ca butoane, valoarea salvată rămâne text.
   columnOptions?: Record<string, string[]>;
