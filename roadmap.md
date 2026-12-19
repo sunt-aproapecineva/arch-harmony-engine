@@ -106,3 +106,8 @@
 # Harta problemelor restructuring
 
 - [x] Apply the agreed who → blockage → result → cost → evidence order, urgency filter and two final synthesis questions; preserve answers saved under both earlier column-label generations and the existing conclusion field.
+
+# START module 1 connected exercises
+
+- [x] Offer the student's own earlier answers as dropdowns in exercises 1.2–1.5 (problems from 1.1, advantages from 1.2, segments from 1.3/1.4) and assemble the final 1.5 sentence from three choices; picked values stay editable plain text.
+- [x] Use „segment” instead of „nișă” in exercises 1.2–1.5 and simplify the 1.3, 1.4 and 1.5 tables; on real data no finished exercise became unfinished and no saved cell left the export. 74 tests pass; dropdowns checked on phone and desktop with stubbed answers.

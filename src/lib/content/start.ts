@@ -330,8 +330,8 @@ export const START_MODULES: Module[] = [
       {
         id: "st-l-1-ex-5",
         module_id: "st-m-1",
-        title: "Exercițiul 1.5 · Matricea nișei",
-        description: "Matricea de selecție, nișa aleasă pentru validare și motivul deciziei.",
+        title: "Exercițiul 1.5 · Matricea segmentelor",
+        description: "Matricea de selecție, segmentul ales pentru validare și motivul deciziei.",
         video_url: "",
         duration_min: 0,
         order_index: 11,
@@ -372,7 +372,7 @@ export const START_MODULES: Module[] = [
       {
         id: "st-e-1-5",
         module_id: "st-m-1",
-        title: "Exercițiul 1.5 · Matricea nișei",
+        title: "Exercițiul 1.5 · Matricea segmentelor",
         description: "Matricea de selecție, o singură nișă aleasă pentru validare și motivul deciziei.",
         order_index: 5,
       },

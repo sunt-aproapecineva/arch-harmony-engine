@@ -22,6 +22,7 @@ function rowsAreComplete(
   value: unknown,
   columns: string[],
   columnAliases?: Record<string, string[]>,
+  optionalColumns: string[] = [],
 ): boolean {
   const parsed = parseJson(value);
   if (!Array.isArray(parsed)) return false;
@@ -29,7 +30,8 @@ function rowsAreComplete(
   const cell = (row: Record<string, any>, column: string) =>
     readExerciseTableCell(row, column, columnAliases);
   const started = rows.filter(row => columns.some(column => answered(cell(row, column))));
-  return started.length > 0 && started.every(row => columns.every(column => answered(cell(row, column))));
+  const required = columns.filter(column => !optionalColumns.includes(column));
+  return started.length > 0 && started.every(row => required.every(column => answered(cell(row, column))));
 }
 
 function fieldIsComplete(field: FormField, values: Record<string, any>): boolean {
@@ -39,7 +41,7 @@ function fieldIsComplete(field: FormField, values: Record<string, any>): boolean
     const selected = parseJson(value);
     return Array.isArray(selected) && selected.length > 0;
   }
-  if (field.type === 'dynamic-table') return rowsAreComplete(value, field.columns || [], field.columnAliases);
+  if (field.type === 'dynamic-table') return rowsAreComplete(value, field.columns || [], field.columnAliases, field.optionalColumns);
   return true;
 }
 

@@ -7,6 +7,20 @@
 // Refolosim exclusiv tipuri existente din ExerciseBlock — niciun tipar nou de design.
 import type { ExerciseTemplate } from "./exerciseData";
 
+// Coloane din Modulul 1 folosite și ca sursă de variante în exercițiile următoare.
+const P11_WHO = "Cine trăiește situația (persoana / rolul exact)";
+const P11_BLOCKED = "Ce se blochează concret (fără a numi soluția ta)";
+const P11_EVIDENCE = "Dovada sau frecvența (de unde știi că e reală)";
+const S13_WHO = "Cine este omul sau rolul exact";
+const S13_SITUATION = "Situația specifică (unde se află și ce i se întâmplă)";
+const S13_PROBLEM = "Cum îl afectează problema aleasă";
+const S13_CRITERION = "Ce contează cel mai mult pentru el";
+const M15_SEGMENT = "Segmentul candidat (din Exercițiile 1.3 și 1.4)";
+const M15_PAYS = "Urgență și disponibilitate de plată";
+const M15_ACCESS = "Pot vorbi cu 5–10 oameni săptămâna aceasta?";
+const M15_ADVANTAGE = "Avantajul meu pe acest segment";
+const M15_VERDICT = "Verdict";
+
 export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
   // ── Etapa 0 ────────────────────────────────────────────────────────────────
   {
@@ -302,8 +316,14 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
     type: "form-fields",
     title: "Harta avantajului de start — unde pornesc cu un pas înainte",
     instructions:
-      "Legat de Lecția 1.2. Nu alegi încă nișa. Inventariezi ce ai deja și legi resursele de problemele din exercițiul anterior, ca să vezi unde startul e mai rapid, mai ieftin sau mai puțin riscant.",
+      "Legat de Lecția 1.2. Nu alegi încă segmentul. Inventariezi ce ai deja și legi resursele de problemele din exercițiul anterior, ca să vezi unde startul e mai rapid, mai ieftin sau mai puțin riscant.",
     fields: [
+      {
+        id: "info_probleme",
+        type: "info",
+        text: "Problemele tale din Exercițiul 1.1 — le alegi direct din listă în tabelul de mai jos, fără să le scrii din nou:",
+        sources: [{ exerciseId: "st-e-1-1", fieldId: "probleme", columns: [P11_WHO, P11_BLOCKED] }],
+      },
       {
         id: "experienta",
         type: "textarea",
@@ -331,7 +351,7 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
       {
         id: "info_directii",
         type: "info",
-        text: "Minimum 2 direcții, fiecare susținută de ceva real pe care îl ai deja — nu de interes sau pasiune. Nu declara încă nișa finală.",
+        text: "Minimum 2 direcții, fiecare susținută de ceva real pe care îl ai deja — nu de interes sau pasiune. Nu declara încă segmentul final.",
       },
       {
         id: "directii",
@@ -347,6 +367,11 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
           "Avantajul meu real și imediat în această direcție": ["Avantajul meu concret"],
           "Dovada concretă (fapt real pe care îl am deja, nu pasiune sau dorință)": ["Pe ce anume real se sprijină"],
         },
+        columnSources: {
+          "Direcția aleasă (problema din Exercițiul 1.1)": [
+            { exerciseId: "st-e-1-1", fieldId: "probleme", columns: [P11_WHO, P11_BLOCKED] },
+          ],
+        },
         addLabel: "Adaugă o direcție",
       },
     ],
@@ -357,33 +382,47 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
     type: "form-fields",
     title: "Harta segmentelor — pentru cine exact există problema",
     instructions:
-      'Legat de Lecția 1.3. Transformi o piață largă în 5–7 grupuri concrete. Fiecare segment se formulează prin cine + situație/context + problemă. Evită segmentele pur demografice, de tip „femei 25–45" sau „antreprenori".',
+      "Legat de Lecția 1.3. Transformi o piață largă în 5–7 grupuri concrete. Fiecare segment se formulează prin cine + situație + problemă. Problemele și oamenii pe care i-ai descris deja apar ca variante de ales, ca să nu le scrii a doua oară. Evită segmentele pur demografice, de tip „femei 25–45” sau „antreprenori”.",
     fields: [
       {
         id: "probleme_alese",
         type: "textarea",
         label: "Ce 1–3 probleme duci mai departe din exercițiile precedente",
-        placeholder: "Scrie-le exact așa cum le-ai formulat, ca să poți compara segmentele pe aceeași bază.",
+        placeholder: "Alege-le din lista de mai sus (direcțiile din Exercițiul 1.2 și problemele din Exercițiul 1.1) sau scrie-le exact așa cum le-ai formulat.",
+        sources: [
+          { exerciseId: "st-e-1-2", fieldId: "directii", columns: ["Direcția aleasă (problema din Exercițiul 1.1)"] },
+          { exerciseId: "st-e-1-1", fieldId: "probleme", columns: [P11_WHO, P11_BLOCKED] },
+        ],
       },
       {
         id: "segmente",
         type: "dynamic-table",
         label: "Cele 5–7 segmente concrete",
-        columns: [
-          "Numele scurt al segmentului (eticheta ta)",
-          "Cine este persoana sau rolul exact (nu categorie largă)",
-          "Contextul în care se află (ce trăiește în acel moment)",
-          "Problema specifică acestui segment",
-          "Momentul exact când apare nevoia",
-          "Criteriul numărul 1 de alegere (viteză, preț mic, comoditate, calitate premium etc.)",
-        ],
+        columns: [S13_WHO, S13_SITUATION, S13_PROBLEM, S13_CRITERION],
+        columnHints: {
+          [S13_WHO]: "Ex.: mămică cu bebeluș sub 1 an, proprietar de magazin mic.",
+          [S13_SITUATION]: "Unde se află și ce i se întâmplă în acel moment.",
+          [S13_PROBLEM]: "Durerea lui particulară, legată de problema pe care o duci mai departe.",
+          [S13_CRITERION]: "Alege o variantă sau scrie criteriul lui.",
+        },
         columnAliases: {
-          "Numele scurt al segmentului (eticheta ta)": ["Denumirea internă"],
-          "Cine este persoana sau rolul exact (nu categorie largă)": ["Cine"],
-          "Contextul în care se află (ce trăiește în acel moment)": ["Situația / contextul"],
-          "Problema specifică acestui segment": ["Problema concretă"],
-          "Momentul exact când apare nevoia": ["Momentul / ocazia"],
-          "Criteriul numărul 1 de alegere (viteză, preț mic, comoditate, calitate premium etc.)": ["Așteptarea principală (rapiditate, preț, confort, premium, personalizare…)"],
+          [S13_WHO]: ["Cine este persoana sau rolul exact (nu categorie largă)", "Cine"],
+          [S13_SITUATION]: ["Contextul în care se află (ce trăiește în acel moment)", "Situația / contextul"],
+          [S13_PROBLEM]: ["Problema specifică acestui segment", "Problema concretă"],
+          [S13_CRITERION]: [
+            "Criteriul numărul 1 de alegere (viteză, preț mic, comoditate, calitate premium etc.)",
+            "Așteptarea principală (rapiditate, preț, confort, premium, personalizare…)",
+          ],
+        },
+        columnSources: {
+          [S13_WHO]: [{ exerciseId: "st-e-1-1", fieldId: "probleme", columns: [P11_WHO] }],
+          [S13_PROBLEM]: [
+            { exerciseId: "st-e-1-2", fieldId: "directii", columns: ["Direcția aleasă (problema din Exercițiul 1.1)"] },
+            { exerciseId: "st-e-1-1", fieldId: "probleme", columns: [P11_BLOCKED] },
+          ],
+        },
+        columnOptions: {
+          [S13_CRITERION]: ["Viteză", "Preț mic", "Fără bătăi de cap", "Încredere"],
         },
         addLabel: "Adaugă un segment",
       },
@@ -406,7 +445,7 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
     type: "form-fields",
     title: "Realitatea pieței — soluția actuală și observația de teren",
     instructions:
-      "Legat de Lecțiile 1.4 și 1.5. Alege minimum 3 segmente din Exercițiul 1.3. Partea A: cu ce concurezi în realitate. Partea B: ce ai văzut efectiv din realitate. Ține faptele separate de interpretare și adună dovezi din cel puțin două surse: teren, ce cumpără oamenii, ce spun public.",
+      "Legat de Lecțiile 1.4 și 1.5. Alege minimum 3 segmente din Exercițiul 1.3 — le selectezi direct din listă. Partea A: cu ce concurezi în realitate. Partea B: ce ai văzut efectiv din realitate. Ține faptele separate de interpretare și adună dovezi din cel puțin două surse: teren, ce cumpără oamenii, ce spun public.",
     fields: [
       {
         id: "info_a",
@@ -419,42 +458,48 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
         label: "Harta soluțiilor actuale (minimum 3 segmente)",
         columns: [
           "Segmentul",
-          "Ce face sau ce spune clientul când apare problema (semnul vizibil)",
-          "Cauza reală din spate (de ce s-a ajuns la această situație)",
-          "Cum rezolvă clientul AZI această problemă (produs/serviciu concurent sau improvizație)",
-          "Dezavantajul soluției actuale (ce anume NU rezolvă bine sau unde eșuează)",
-          "De ce acceptă clientul această soluție slabă (obișnuință, lipsă de alternative, preț, frică)",
-          "Rezultatul ideal pe care l-ar plăti imediat",
+          "Ce face sau improvizează AZI ca să rezolve problema",
+          "Unde eșuează soluția lui de azi (ce îl nemulțumește)",
+          "De ce nu schimbă situația (preț, obișnuință, frică, nu știe altceva)",
         ],
         columnAliases: {
           "Segmentul": ["Segment"],
-          "Ce face sau ce spune clientul când apare problema (semnul vizibil)": ["Simptomul vizibil"],
-          "Cauza reală din spate (de ce s-a ajuns la această situație)": ["Problema din spate care a dus aici", "Problema din spate"],
-          "Cum rezolvă clientul AZI această problemă (produs/serviciu concurent sau improvizație)": ["Soluția actuală / alternativa reală"],
-          "Dezavantajul soluției actuale (ce anume NU rezolvă bine sau unde eșuează)": ["Limita ei"],
-          "De ce acceptă clientul această soluție slabă (obișnuință, lipsă de alternative, preț, frică)": ["De ce nu schimbă situația", "De ce nu schimbă"],
-          "Rezultatul ideal pe care l-ar plăti imediat": ["Rezultatul dorit"],
+          "Ce face sau improvizează AZI ca să rezolve problema": [
+            "Cum rezolvă clientul AZI această problemă (produs/serviciu concurent sau improvizație)",
+            "Soluția actuală / alternativa reală",
+          ],
+          "Unde eșuează soluția lui de azi (ce îl nemulțumește)": [
+            "Dezavantajul soluției actuale (ce anume NU rezolvă bine sau unde eșuează)",
+            "Limita ei",
+          ],
+          "De ce nu schimbă situația (preț, obișnuință, frică, nu știe altceva)": [
+            "De ce acceptă clientul această soluție slabă (obișnuință, lipsă de alternative, preț, frică)",
+            "De ce nu schimbă situația",
+            "De ce nu schimbă",
+          ],
+        },
+        columnSources: {
+          "Segmentul": [{ exerciseId: "st-e-1-3", fieldId: "segmente", columns: [S13_WHO] }],
         },
         addLabel: "Adaugă un segment",
       },
       {
         id: "info_b",
         type: "info",
-        text: "Partea B — Observația reală. Un fapt e ceva ce ai putut vedea, număra sau cita. Restul e interpretare.",
+        text: "Partea B — Observația reală. Un fapt e ceva ce ai putut vedea, număra sau cita. Restul e concluzia ta.",
       },
       {
         id: "observatii",
         type: "dynamic-table",
         label: "Fișa de observație a pieței",
-        columns: [
-          "Segment",
-          "Unde și când am observat",
-          "Ce am văzut efectiv (fapt)",
-          "Cantități / frecvențe / prețuri",
-          "Formulări folosite de oameni",
-          "Sursa (teren / cumpărături / public)",
-          "Interpretarea mea",
-        ],
+        columns: ["Segment", "Unde și când am observat", "Faptul concret văzut sau auzit", "Concluzia mea"],
+        columnAliases: {
+          "Faptul concret văzut sau auzit": ["Ce am văzut efectiv (fapt)"],
+          "Concluzia mea": ["Interpretarea mea"],
+        },
+        columnSources: {
+          "Segment": [{ exerciseId: "st-e-1-3", fieldId: "segmente", columns: [S13_WHO] }],
+        },
         addLabel: "Adaugă o observație",
       },
       {
@@ -475,49 +520,62 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
   {
     exerciseId: "st-e-1-5",
     type: "form-fields",
-    title: "Matricea nișei — alegerea oportunității de testat",
+    title: "Matricea segmentelor — alegerea segmentului de testat",
     instructions:
-      'Legat de Lecția 1.6. Selectezi exact 3 segmente și le compari pe aceleași criterii. Dacă nu ai informație pentru un criteriu, scrie „necunoscut" — nu inventa. Alegerea nu e un verdict definitiv, e nișa pe care o validezi în Săptămâna 3.',
+      "Legat de Lecția 1.6. Selectezi exact 3 segmente dintre cele pe care le-ai analizat deja și le compari pe aceleași criterii. Dacă nu ai informație pentru un criteriu, scrie „necunoscut” — nu inventa. Alegerea nu e un verdict definitiv: e segmentul pe care îl validezi în Săptămâna 3.",
     fields: [
       {
         id: "info_eliminatorii",
         type: "info",
-        text: "Două criterii eliminatorii: problema produce suficientă acțiune și poți ajunge efectiv la client pentru testare. Ce nu trece de ele iese din comparație, oricât de atrăgător ar părea.",
+        text: "Nu cauți ceva nou: compari segmentele din Exercițiile 1.3 și 1.4. Segmentul pe care îl alegi aici (cine + situație + problemă) devine nișa ta.\n\nDouă criterii eliminatorii: clientul acționează deja ca să rezolve problema și poți ajunge efectiv la el pentru testare. Ce nu trece de ele iese din comparație, oricât de atrăgător ar părea.",
       },
       {
         id: "matrice",
         type: "dynamic-table",
-        label: "Matricea de decizie — cele 3 nișe pe aceleași criterii",
-        columns: [
-          "Nișa candidată (Cine + Situația + Problema concretă)",
-          "Clientul caută activ și plătește deja ca s-o rezolve? (DA / NU)",
-          "Am acces direct la minimum 10 potențiali clienți săptămâna asta? (DA / NU)",
-          "Unde eșuează soluția concurentă pe care o folosesc ei azi",
-          "Ce avantaj concret am eu chiar acum pe această nișă",
-          "Piața e suficient de mare pentru a susține o afacere (Mică / Medie / Mare)",
-          "Ce dovezi concrete am adunat în această săptămână",
-        ],
+        label: "Compararea celor 3 segmente candidate",
+        columns: [M15_SEGMENT, M15_PAYS, M15_ACCESS, M15_ADVANTAGE, M15_VERDICT],
         columnAliases: {
-          "Nișa candidată (Cine + Situația + Problema concretă)": ["Nișa (cine + situație + problemă)"],
-          "Clientul caută activ și plătește deja ca s-o rezolve? (DA / NU)": ["Problema produce acțiune? (eliminatoriu)"],
-          "Am acces direct la minimum 10 potențiali clienți săptămâna asta? (DA / NU)": ["Pot ajunge la client? (eliminatoriu)"],
-          "Unde eșuează soluția concurentă pe care o folosesc ei azi": ["Golul soluției actuale"],
-          "Ce avantaj concret am eu chiar acum pe această nișă": ["Avantajul meu de start"],
-          "Piața e suficient de mare pentru a susține o afacere (Mică / Medie / Mare)": ["Spațiu de creștere"],
-          "Ce dovezi concrete am adunat în această săptămână": ["Dovezi disponibile acum"],
+          [M15_SEGMENT]: ["Nișa candidată (Cine + Situația + Problema concretă)", "Nișa (cine + situație + problemă)"],
+          [M15_PAYS]: ["Clientul caută activ și plătește deja ca s-o rezolve? (DA / NU)", "Problema produce acțiune? (eliminatoriu)"],
+          [M15_ACCESS]: ["Am acces direct la minimum 10 potențiali clienți săptămâna asta? (DA / NU)", "Pot ajunge la client? (eliminatoriu)"],
+          [M15_ADVANTAGE]: ["Ce avantaj concret am eu chiar acum pe această nișă", "Avantajul meu de start"],
         },
-        addLabel: "Adaugă o nișă",
+        columnSources: {
+          [M15_SEGMENT]: [
+            { exerciseId: "st-e-1-4", fieldId: "solutii", columns: ["Segmentul"] },
+            { exerciseId: "st-e-1-3", fieldId: "segmente", columns: [S13_WHO] },
+          ],
+          [M15_ADVANTAGE]: [
+            { exerciseId: "st-e-1-2", fieldId: "directii", columns: ["Avantajul meu real și imediat în această direcție"] },
+            { exerciseId: "st-e-1-2", fieldId: "experienta" },
+            { exerciseId: "st-e-1-2", fieldId: "acces" },
+            { exerciseId: "st-e-1-2", fieldId: "resurse" },
+            { exerciseId: "st-e-1-2", fieldId: "credibilitate" },
+          ],
+        },
+        columnOptions: {
+          [M15_PAYS]: ["Plătește deja", "Doar se plânge"],
+          [M15_ACCESS]: ["DA", "NU"],
+          [M15_VERDICT]: ["Recomandat pentru testare", "Amânat"],
+        },
+        // Coloană adăugată ulterior: nu redeschide exercițiile deja finalizate.
+        optionalColumns: [M15_VERDICT],
+        addLabel: "Adaugă un segment",
       },
       {
         id: "nisa_aleasa",
         type: "input",
-        label: "Nișa aleasă — cine + situație + problemă",
+        label: "Segmentul ales — cine + situație + problemă",
         placeholder: "Ex.: proprietari de cafenele mici din Chișinău care pierd comenzi în orele de vârf.",
+        sources: [
+          { exerciseId: "st-e-1-5", fieldId: "matrice", columns: [M15_SEGMENT] },
+          { exerciseId: "st-e-1-3", fieldId: "segmente", columns: [S13_WHO, S13_SITUATION, S13_PROBLEM] },
+        ],
       },
       {
         id: "motiv",
         type: "textarea",
-        label: "De ce această nișă e mai bună de testat acum decât celelalte două (maximum 5 propoziții)",
+        label: "De ce acest segment e mai bun de testat acum decât celelalte două (maximum 5 propoziții)",
         placeholder: "Sprijină-te pe dovezile din săptămână, nu pe preferință.",
       },
       {
@@ -537,7 +595,38 @@ export const START_EXERCISE_TEMPLATES: ExerciseTemplate[] = [
         id: "propozitie",
         type: "input",
         label: "Propoziția finală a Dosarului Oportunității",
-        placeholder: "Aleg să testez [cine + situație + problemă], pentru că [dovezile principale].",
+        placeholder: "Aleg să testez [segmentul], care se confruntă cu [problema], pentru că [dovada principală].",
+        compose: {
+          template: "Aleg să testez {segment}, care se confruntă cu {problema}, pentru că {dovada}.",
+          parts: [
+            {
+              key: "segment",
+              label: "segmentul",
+              sources: [
+                { exerciseId: "st-e-1-5", fieldId: "nisa_aleasa" },
+                { exerciseId: "st-e-1-5", fieldId: "matrice", columns: [M15_SEGMENT] },
+                { exerciseId: "st-e-1-3", fieldId: "segmente", columns: [S13_WHO] },
+              ],
+            },
+            {
+              key: "problema",
+              label: "problema",
+              sources: [
+                { exerciseId: "st-e-1-3", fieldId: "segmente", columns: [S13_PROBLEM] },
+                { exerciseId: "st-e-1-1", fieldId: "probleme", columns: [P11_BLOCKED] },
+              ],
+            },
+            {
+              key: "dovada",
+              label: "dovada principală",
+              sources: [
+                { exerciseId: "st-e-1-4", fieldId: "observatii", columns: ["Faptul concret văzut sau auzit"] },
+                { exerciseId: "st-e-1-2", fieldId: "directii", columns: ["Dovada concretă (fapt real pe care îl am deja, nu pasiune sau dorință)"] },
+                { exerciseId: "st-e-1-1", fieldId: "probleme", columns: [P11_EVIDENCE] },
+              ],
+            },
+          ],
+        },
       },
     ],
   },

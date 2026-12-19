@@ -11,6 +11,14 @@ export interface ChecklistItem {
   label: string;
 }
 
+/** Răspuns deja dat de elev într-un exercițiu: un câmp text sau coloane dintr-un tabel. */
+export interface ExerciseSource {
+  exerciseId: string;
+  fieldId: string;
+  // Pentru tabele: coloanele citite din fiecare rând, unite cu „ — ”.
+  columns?: string[];
+}
+
 export interface FormField {
   id: string;
   type: 'info' | 'textarea' | 'input' | 'dynamic-table' | 'checkboxes';
@@ -26,6 +34,13 @@ export interface FormField {
   // Coloane cu răspuns la alegere: pe telefon apar ca butoane, valoarea salvată rămâne text.
   columnOptions?: Record<string, string[]>;
   options?: string[];
+  // Variante preluate din răspunsurile anterioare ale elevului; alegerea se salvează ca text.
+  sources?: ExerciseSource[];
+  columnSources?: Record<string, ExerciseSource[]>;
+  // Coloane care nu condiționează finalizarea exercițiului.
+  optionalColumns?: string[];
+  // Propoziție asamblată din alegeri; rămâne editabilă ca text obișnuit.
+  compose?: { template: string; parts: { key: string; label: string; sources: ExerciseSource[] }[] };
 }
 
 /** Citește o celulă fără să piardă valorile salvate sub denumirea veche a coloanei. */

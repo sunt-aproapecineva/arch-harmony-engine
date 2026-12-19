@@ -1,7 +1,8 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, Plus, Trash2, ChevronRight, ChevronDown, CheckCircle2, Download, Loader2 } from 'lucide-react';
-import { getExerciseTemplate, readExerciseTableCell, ExerciseTemplate, QuizQuestionItem } from '../../lib/exerciseData';
+import { getExerciseTemplate, readExerciseTableCell, ExerciseTemplate, FormField, QuizQuestionItem } from '../../lib/exerciseData';
+import { composeSentence, resolveExerciseSuggestions, sourceExerciseIds, type ExerciseResponses } from '../../lib/exerciseSources';
 import { useAuthContext } from '../../context/AuthContext';
 import { pushExerciseResponse, loadExerciseResponseWithMeta, subscribeExerciseSync } from '../../lib/exerciseSync';
 
@@ -140,6 +141,84 @@ const TableCell: React.FC<{ value: string; label: string; hint: string | undefin
   );
 };
 
+const NO_PRIOR_ANSWERS = 'Variantele de ales apar aici după ce completezi exercițiile anterioare. Până atunci poți scrie direct.';
+
+/** Răspunsurile elevului la exercițiile-sursă: copia de pe dispozitiv, apoi cea mai nouă salvată în cont. */
+function usePriorResponses(storageKey: string, exerciseId: string, sourceIds: string[]): ExerciseResponses {
+  const prefix = storageKey.slice(0, storageKey.length - exerciseId.length);
+  const idsKey = sourceIds.join('|');
+  const [prior, setPrior] = useState<ExerciseResponses>({});
+  useEffect(() => {
+    const ids = idsKey ? idsKey.split('|') : [];
+    const local: ExerciseResponses = {};
+    const localAt: Record<string, number> = {};
+    for (const id of ids) {
+      try {
+        const saved = localStorage.getItem(`${prefix}${id}`);
+        if (saved) local[id] = JSON.parse(saved);
+        localAt[id] = Number(localStorage.getItem(`${prefix}${id}__saved_at`) || '0');
+      } catch {}
+    }
+    setPrior(local);
+    let cancelled = false;
+    for (const id of ids) {
+      loadExerciseResponseWithMeta(id).then(cloud => {
+        if (cancelled || cloud?.response == null) return;
+        const cloudAt = cloud.updated_at ? Date.parse(cloud.updated_at) : 0;
+        if (local[id] !== undefined && cloudAt < (localAt[id] ?? 0)) return;
+        setPrior(current => ({ ...current, [id]: cloud.response }));
+      }).catch(() => {});
+    }
+    return () => { cancelled = true; };
+  }, [prefix, idsKey]);
+  return prior;
+}
+
+/** Listă derulantă cu răspunsurile deja date; alegerea ajunge în căsuță ca text editabil. */
+const AnswerPicker: React.FC<{ options: string[]; label: string; value?: string; onPick: (value: string) => void }> = ({
+  options, label, value = '', onPick,
+}) => (
+  <select
+    className="aa-ff-pick"
+    aria-label={label}
+    value={options.includes(value) ? value : ''}
+    onChange={e => { if (e.target.value) onPick(e.target.value); }}
+  >
+    <option value="">{label}</option>
+    {options.map(option => (
+      <option key={option} value={option}>{option.length > 110 ? `${option.slice(0, 107)}…` : option}</option>
+    ))}
+  </select>
+);
+
+/** Propoziție asamblată din liste derulante; rezultatul rămâne text pe care elevul îl poate ajusta. */
+const SentenceBuilder: React.FC<{
+  compose: NonNullable<FormField['compose']>;
+  responses: ExerciseResponses;
+  onCompose: (sentence: string) => void;
+}> = ({ compose, responses, onCompose }) => {
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const parts = compose.parts.map(part => ({ ...part, options: resolveExerciseSuggestions(part.sources, responses) }));
+  if (parts.every(part => part.options.length === 0)) return <div className="aa-ff-pick-note">{NO_PRIOR_ANSWERS}</div>;
+  return (
+    <div className="aa-ff-compose">
+      {parts.filter(part => part.options.length > 0).map(part => (
+        <AnswerPicker
+          key={part.key}
+          options={part.options}
+          label={`Alege ${part.label} din răspunsurile tale`}
+          value={picks[part.key] ?? ''}
+          onPick={value => {
+            const next = { ...picks, [part.key]: value };
+            setPicks(next);
+            onCompose(composeSentence(compose.template, compose.parts, next));
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
 const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: string }> = ({
   template,
   storageKey,
@@ -167,6 +246,11 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
   };
 
   const fields = template.fields || [];
+  const sourceIds = useMemo(() => sourceExerciseIds(template), [template]);
+  const prior = usePriorResponses(storageKey, template.exerciseId, sourceIds);
+  // Exercițiul curent intră și el în surse, ca o alegere de mai sus să poată fi refolosită mai jos.
+  const responses: ExerciseResponses = { ...prior, [template.exerciseId]: values };
+  const suggestionsFor = (sources: FormField['sources']) => resolveExerciseSuggestions(sources, responses);
 
   return (
     <div className="aa-ff">
@@ -180,6 +264,12 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
                 fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.6, whiteSpace: 'pre-line',
               }}>
                 {field.text}
+                {field.sources && (() => {
+                  const items = suggestionsFor(field.sources);
+                  return items.length
+                    ? <ul className="aa-ff-prior">{items.map(item => <li key={item}>{item}</li>)}</ul>
+                    : <div className="aa-ff-pick-note">Nu ai completat încă exercițiul anterior; lista apare aici după ce îl completezi.</div>;
+                })()}
               </div>
             );
           }
@@ -190,6 +280,20 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
                   {field.label}
                 </label>
                 {field.placeholder && <div className="aa-ff-hint">{field.placeholder}</div>}
+                {field.sources && (() => {
+                  const options = suggestionsFor(field.sources);
+                  const current = values[field.id] || '';
+                  return options.length
+                    ? <AnswerPicker
+                        options={options}
+                        label="Adaugă din răspunsurile tale anterioare"
+                        onPick={picked => {
+                          if (current.includes(picked)) return;
+                          handleChange(field.id, current.trim() ? `${current.trimEnd()}\n${picked}` : picked);
+                        }}
+                      />
+                    : <div className="aa-ff-pick-note">{NO_PRIOR_ANSWERS}</div>;
+                })()}
                 <textarea
                   value={values[field.id] || ''}
                   onChange={e => handleChange(field.id, e.target.value)}
@@ -215,6 +319,15 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
                   {field.label}
                 </label>
                 {field.placeholder && <div className="aa-ff-hint">{field.placeholder}</div>}
+                {field.compose && (
+                  <SentenceBuilder compose={field.compose} responses={responses} onCompose={sentence => handleChange(field.id, sentence)} />
+                )}
+                {field.sources && (() => {
+                  const options = suggestionsFor(field.sources);
+                  return options.length
+                    ? <AnswerPicker options={options} label="Alege din răspunsurile tale anterioare" value={values[field.id] || ''} onPick={picked => handleChange(field.id, picked)} />
+                    : <div className="aa-ff-pick-note">{NO_PRIOR_ANSWERS}</div>;
+                })()}
                 <input
                   type="text"
                   value={values[field.id] || ''}
@@ -289,6 +402,9 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
             const commit = (next: Record<string, string>[]) =>
               handleChange(field.id, JSON.stringify(next.length ? next : [{}]));
             const rowTitle = rowTitleFromAddLabel(field.addLabel);
+            const columnPicks: Record<string, string[]> = {};
+            for (const [column, sources] of Object.entries(field.columnSources ?? {})) columnPicks[column] = suggestionsFor(sources);
+            const picksMissing = !!field.columnSources && Object.values(columnPicks).every(list => list.length === 0);
             return (
               <div key={field.id}>
                 {field.label && (
@@ -296,6 +412,7 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
                     {field.label}
                   </label>
                 )}
+                {picksMissing && <div className="aa-ff-pick-note">{NO_PRIOR_ANSWERS}</div>}
                 <div style={{ overflowX: 'auto' }}>
                   <table className="aa-ft" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                     <thead>
@@ -322,6 +439,9 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
                             return (
                               <td key={c} data-label={c} style={{ padding: '4px 4px', borderBottom: '1px solid var(--border)' }}>
                                 {field.columnHints?.[c] && <div className="aa-ft-hint">{field.columnHints[c]}</div>}
+                                {!!columnPicks[c]?.length && (
+                                  <AnswerPicker options={columnPicks[c] ?? []} label="Alege din răspunsurile tale" value={cell} onPick={setCell} />
+                                )}
                                 {options && (
                                   <div className="aa-ft-opts">
                                     {options.map(opt => (
