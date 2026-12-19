@@ -373,7 +373,7 @@ export const START_MODULES: Module[] = [
         id: "st-e-1-5",
         module_id: "st-m-1",
         title: "Exercițiul 1.5 · Matricea segmentelor",
-        description: "Matricea de selecție, o singură nișă aleasă pentru validare și motivul deciziei.",
+        description: "Matricea de selecție, un singur segment ales pentru validare și motivul deciziei.",
         order_index: 5,
       },
     ],

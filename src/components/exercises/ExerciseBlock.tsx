@@ -195,9 +195,11 @@ const AnswerPicker: React.FC<{ options: string[]; label: string; value?: string;
 const SentenceBuilder: React.FC<{
   compose: NonNullable<FormField['compose']>;
   responses: ExerciseResponses;
+  value: string;
   onCompose: (sentence: string) => void;
-}> = ({ compose, responses, onCompose }) => {
+}> = ({ compose, responses, value, onCompose }) => {
   const [picks, setPicks] = useState<Record<string, string>>({});
+  const lastComposed = useRef<string | null>(null);
   const parts = compose.parts.map(part => ({ ...part, options: resolveExerciseSuggestions(part.sources, responses) }));
   if (parts.every(part => part.options.length === 0)) return <div className="aa-ff-pick-note">{NO_PRIOR_ANSWERS}</div>;
   return (
@@ -208,10 +210,20 @@ const SentenceBuilder: React.FC<{
           options={part.options}
           label={`Alege ${part.label} din răspunsurile tale`}
           value={picks[part.key] ?? ''}
-          onPick={value => {
-            const next = { ...picks, [part.key]: value };
+          onPick={picked => {
+            const next = { ...picks, [part.key]: picked };
+            const composed = composeSentence(compose.template, compose.parts, next);
+            const current = value.trim();
+            const token = `[${part.label}]`;
+            let sentence = composed;
+            // Propoziția scrisă sau ajustată de elev nu se înlocuiește fără acordul lui.
+            if (current && value !== lastComposed.current) {
+              if (value.includes(token)) sentence = value.replace(token, picked);
+              else if (!window.confirm('Ai deja o propoziție scrisă. O înlocuiesc cu cea compusă din alegerile tale?')) return;
+            }
             setPicks(next);
-            onCompose(composeSentence(compose.template, compose.parts, next));
+            lastComposed.current = sentence;
+            onCompose(sentence);
           }}
         />
       ))}
@@ -320,7 +332,7 @@ const FormFieldsExercise: React.FC<{ template: ExerciseTemplate; storageKey: str
                 </label>
                 {field.placeholder && <div className="aa-ff-hint">{field.placeholder}</div>}
                 {field.compose && (
-                  <SentenceBuilder compose={field.compose} responses={responses} onCompose={sentence => handleChange(field.id, sentence)} />
+                  <SentenceBuilder compose={field.compose} responses={responses} value={values[field.id] || ''} onCompose={sentence => handleChange(field.id, sentence)} />
                 )}
                 {field.sources && (() => {
                   const options = suggestionsFor(field.sources);
